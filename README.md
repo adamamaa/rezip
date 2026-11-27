@@ -102,8 +102,8 @@ python -m pytest -q                              # 테스트
 
 ## 팀 작업 방식
 
-1. `main` 에 직접 올리지 않고 브랜치를 만들어 작업합니다. 예: `feat/osm-distance`, `data/namgu-vacancy`, `docs/prd-v0.3`
-2. 작업이 끝나면 Pull Request를 열고 한 명 이상 확인 후 합칩니다.
+1. 기본은 `main` 에 바로 커밋하고 푸시합니다. 푸시 전에 꼭 `git pull` 로 다른 팀원이 올린 내용을 먼저 받습니다.
+2. 며칠 걸리는 큰 작업이나 다른 사람의 확인이 필요한 변경(예: 편익 산식 수정)은 브랜치를 만들어 작업하고 Pull Request로 합칩니다. 브랜치 이름 예: `feat/osm-distance`, `data/namgu-vacancy`, `docs/prd-v0.3`
 3. 엔진을 고쳤다면 `python -m pytest -q` 가 통과해야 합니다. 시나리오를 바꿨다면 `python -m rezip export-web` 으로 `web/data.js` 도 함께 올립니다.
 4. 원본 공공데이터 파일은 `data/raw/` 에 둡니다 (용량이 큰 파일은 올리지 말고 받는 방법을 `data/README.md` 에 적습니다).
 
@@ -126,7 +126,7 @@ python -m pytest -q                              # 테스트
 | 푸시 (push) / 풀 (pull) | 내 기록을 GitHub에 올리기 / GitHub의 최신 내용을 내려받기 | 업로드 / 다운로드 |
 | PR (Pull Request) → 머지 (merge) | "내 사본을 `main` 에 합쳐도 될까요?" 하고 검토를 요청 → 검토 후 실제로 합치기 | 결재 요청 → 결재 승인 |
 
-**`main` 은 팀의 공식 완성본입니다.** 누구도 `main` 을 직접 고치지 않고, 항상 브랜치 → PR → 머지 순서로 반영합니다.
+**`main` 은 팀의 공식 완성본입니다.** 작은 수정은 `main` 에 바로 올리고, 큰 작업이나 확인이 필요한 변경은 브랜치 → PR → 머지 순서로 반영합니다.
 
 ### 방법 1. 웹에서만 하기 (설치 없음, 문서·데이터 작업에 추천)
 
@@ -135,12 +135,13 @@ PRD 수정이나 데이터 파일 올리기처럼 코드를 실행할 필요가 
 **파일 수정**
 1. 저장소에서 고칠 파일을 열고 오른쪽 위 연필 아이콘(Edit)을 누릅니다.
 2. 내용을 고친 뒤 **Commit changes...** 를 누릅니다.
-3. 창에서 **Create a new branch for this commit and start a pull request** 를 고르고, 브랜치 이름을 적습니다. 예: `docs/prd-v0.3`
-4. **Propose changes** → 다음 화면에서 **Create pull request** 를 누르면 PR이 열립니다.
+3. 창에서 저장 방법을 고릅니다.
+   - 작은 수정: **Commit directly to the `main` branch** → **Commit changes** 를 누르면 끝입니다.
+   - 확인이 필요한 수정: **Create a new branch for this commit and start a pull request** 를 고르고 브랜치 이름(예: `docs/prd-v0.3`)을 적은 뒤 **Propose changes** → **Create pull request** 를 누릅니다.
 
 **파일 올리기** (docx, csv 등)
 1. 올릴 폴더로 들어가 **Add file → Upload files** 를 누릅니다.
-2. 파일을 끌어다 놓고, 위와 같이 **Create a new branch...** 를 골라 PR을 엽니다.
+2. 파일을 끌어다 놓고, 위와 같이 저장 방법을 골라 **Commit changes** 를 누릅니다.
 
 ### 방법 2. 내 컴퓨터에서 하기 (코드 작업)
 
@@ -157,7 +158,31 @@ git clone https://github.com/adamamaa/rezip.git
 cd rezip
 ```
 
-**작업할 때마다 이 순서로**
+**작은 수정: `main` 에 바로 올리기**
+
+① 최신 내용을 받습니다.
+
+```bash
+git pull
+```
+
+② 파일을 고친 뒤 커밋하고 올립니다.
+
+```bash
+git add .
+```
+
+```bash
+git commit -m "남구 빈집 원본 데이터 추가"
+```
+
+```bash
+git push
+```
+
+`git push` 가 거절되면 그사이 다른 팀원이 올린 것입니다. `git pull` 후 다시 `git push` 하면 됩니다.
+
+**큰 작업: 브랜치 → PR → 머지**
 
 ① `main` 을 최신으로 맞춥니다. 다른 팀원이 합친 내용을 먼저 받아야 충돌이 줄어듭니다.
 
