@@ -41,11 +41,11 @@
     document.body.dataset.role = role;
     document.body.classList.remove("choosing");
     $("roleSub").textContent = ROLES[role];
-    try { history.replaceState(null, "", "#" + role); } catch (e) { /* 일부 뷰어는 주소 변경을 막는다 */ }
+    if (!window.FIXED_ROLE) { try { history.replaceState(null, "", "#" + role); } catch (e) { /* 일부 뷰어는 주소 변경을 막는다 */ } }
     render();
   }
   document.querySelectorAll("#chooser [data-role]").forEach((b) => b.addEventListener("click", () => setRole(b.dataset.role)));
-  $("switchRole").addEventListener("click", () => document.body.classList.add("choosing"));
+  if ($("switchRole")) $("switchRole").addEventListener("click", () => document.body.classList.add("choosing"));
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && state.role) document.body.classList.remove("choosing"); });
   window.addEventListener("hashchange", () => { const r = location.hash.slice(1); if (ROLES[r] && r !== state.role) setRole(r); });
 
@@ -336,6 +336,6 @@
   }
 
   $("sources").innerHTML = "출처: " + N.sources.map(esc).join(" · ");
-  const initial = location.hash.slice(1);
+  const initial = window.FIXED_ROLE || location.hash.slice(1);
   if (ROLES[initial]) setRole(initial);
 }

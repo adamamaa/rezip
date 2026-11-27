@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RE:ZIP 빈집 용도 추천</title>
+<style>
+  :root { --navy:#253344; --head:#31577D; --accent:#4A7BB7; --light:#EEF3F8; --line:#D5DDE6; --muted:#5B6878; --ok:#2E7D4F; --warn:#9A5B00; }
+  * { box-sizing:border-box; min-width:0; }
+  body { margin:0; overflow-x:clip; font-family:"Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif; color:var(--navy); background:#F7F9FB; font-size:14px; }
+  header { background:#fff; border-bottom:1px solid var(--line); padding:12px 24px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:20px; font-weight:600; }
+  header .sub { color:var(--muted); }
+  header .spacer { flex:1; }
+  .badge { background:#E3F3E9; color:var(--ok); border:1px solid #BFE3CC; padding:2px 8px; border-radius:10px; font-size:12px; }
+  .btn { border:1px solid var(--line); background:#fff; border-radius:18px; padding:7px 14px; font:inherit; color:var(--navy); cursor:pointer; min-height:40px; text-decoration:none; display:inline-flex; align-items:center; }
+  .btn:hover, .btn:focus-visible { border-color:var(--accent); outline:none; }
+  .btn.primary { background:var(--head); color:#fff; border-color:var(--head); }
+  .btn:disabled { opacity:.5; cursor:wait; }
+  main { display:grid; grid-template-columns:280px minmax(0,1fr) minmax(0,420px); gap:18px; padding:18px 24px; max-width:1440px; margin:0 auto; align-items:start; }
+  @media (max-width:1150px) { main { grid-template-columns:280px minmax(0,1fr); } .result { grid-column:1 / -1; } }
+  @media (max-width:760px) { main { display:flex; flex-direction:column; padding:12px; gap:12px; } header { padding:10px 12px; } header .badge { display:none; } header .sub { flex-basis:100%; order:9; font-size:12px; } .c-map { order:1; } .c-steps { order:2; } .result { order:3; } }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:16px; }
+  .card h2 { font-size:15px; margin:0 0 12px; color:var(--head); }
+  label { display:block; margin:12px 0 4px; color:var(--muted); font-size:13px; }
+  select, input[type=search] { width:100%; font:inherit; font-size:16px; padding:9px; border:1px solid var(--line); border-radius:6px; background:#fff; color:var(--navy); min-height:44px; }
+  .searchrow { display:flex; gap:6px; }
+  .searchrow .btn { flex:none; }
+  .hint { color:var(--muted); font-size:12px; line-height:1.55; margin-top:6px; }
+  .step { display:flex; gap:10px; align-items:flex-start; margin:12px 0; }
+  .step b.n { flex:none; width:24px; height:24px; border-radius:50%; background:var(--head); color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:13px; }
+  svg#map { width:100%; height:auto; display:block; background:#FBFCFD; border:1px solid var(--line); border-radius:6px; cursor:crosshair; touch-action:manipulation; }
+  .legend { display:flex; gap:12px; flex-wrap:wrap; margin-top:8px; color:var(--muted); font-size:12px; }
+  .legend span { display:inline-flex; align-items:center; gap:5px; }
+  .sw { width:12px; height:12px; display:inline-block; border-radius:2px; flex:none; }
+  .maptop { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; }
+  .maptop h2 { margin:0; }
+  .big { font-size:18px; line-height:1.55; margin:0 0 8px; }
+  .uses { display:grid; gap:10px; margin-top:12px; }
+  .use { border:1px solid var(--line); border-radius:8px; padding:12px; }
+  .use.rec { border:2px solid var(--accent); background:#F3F7FC; }
+  .use .top { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+  .use .top b { font-size:16px; }
+  .use .n { font-size:22px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .use .unit { font-size:12px; color:var(--muted); font-weight:400; }
+  .use ul { margin:8px 0 0; padding-left:18px; line-height:1.65; color:var(--navy); }
+  .tag { display:inline-block; font-size:12px; padding:1px 8px; border-radius:9px; background:var(--light); color:var(--head); margin-left:6px; }
+  .tag.ok { background:#E3F3E9; color:var(--ok); }
+  .warn { color:var(--warn); }
+  .ref { margin-top:12px; border-top:1px solid var(--line); padding-top:12px; }
+  .ref ul { margin:6px 0 0; padding-left:18px; line-height:1.7; }
+  .kpis { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:10px 0 4px; }
+  .kpi { background:var(--light); border-radius:6px; padding:8px 10px; }
+  .kpi .k { color:var(--muted); font-size:11px; }
+  .kpi .v { font-size:16px; font-weight:600; font-variant-numeric:tabular-nums; }
+  .ai-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  .ai-out { margin-top:10px; white-space:pre-wrap; line-height:1.7; font-size:13px; background:#F6F2FA; border-left:4px solid #8E5BB5; padding:12px 14px; border-radius:4px; }
+  .ai-ok { color:var(--ok); font-weight:600; }
+  .ai-bad { color:#A33; font-weight:600; }
+  footer { color:var(--muted); font-size:12px; text-align:center; padding:8px 14px 24px; line-height:1.7; }
+  .short { display:none; }
+  @media (max-width:760px) { header h1 { font-size:17px; } .maptop h2 { font-size:14px; } .long { display:none; } .short { display:inline; } .kpis { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>RE:ZIP · 빈집 용도 추천</h1>
+  <span class="sub">대구 남구 · 이 빈집을 무엇으로 바꾸면 좋을까</span>
+  <span class="badge">실제 공공데이터</span>
+  <span class="spacer"></span>
+  <a class="btn" href="plan.html"><span class="long">구 전체 정비 계획</span><span class="short">정비 계획</span></a>
+  <a class="btn" href="index.html"><span class="long">처음으로</span><span class="short">처음</span></a>
+</header>
+
+<main>
+  <section class="card c-steps">
+    <h2>빈집 위치 찾기</h2>
+    <div class="step"><b class="n">1</b><div style="flex:1">
+      <div>지도 위에서 빈집이 있는 동을 고르세요.</div>
+      <div class="hint">지도가 그 동으로 확대됩니다.</div>
+    </div></div>
+    <div class="step"><b class="n">2</b><div style="flex:1">
+      <div>지도에서 빈집 위치를 눌러 주세요.</div>
+    </div></div>
+    <div class="step"><b class="n">·</b><div style="flex:1">
+      <label for="addr" style="margin-top:0">또는 주소 검색</label>
+      <div class="searchrow"><input type="search" id="addr" placeholder="예: 대구 남구 대명로 162" autocomplete="off"><button class="btn" id="addrBtn">검색</button></div>
+      <div class="hint" id="addrMsg"></div>
+    </div></div>
+    <div class="hint" style="margin-top:14px">효과는 남구 실제 인구(SGIS 집계구), 주차장·공원 위치로 계산합니다. 거리는 직선 거리, 정비비는 가정값입니다.</div>
+  </section>
+
+  <section class="card c-map">
+    <div class="maptop"><h2 id="mapTitle">대구 남구</h2><select id="dong" aria-label="빈집이 있는 동 선택" style="max-width:200px"></select></div>
+    <svg id="map" viewBox="0 0 600 560" role="img" aria-label="대구 남구 지도, 눌러서 빈집 위치 선택"></svg>
+    <div class="legend">
+      <span><span class="sw" style="background:#E0453A"></span>내 빈집</span>
+      <span><span class="sw" style="background:#fff;border:2px solid #4A7BB7"></span>기존 주차장</span>
+      <span><span class="sw" style="background:#fff;border:2px solid #3E9B5F;border-radius:50%"></span>기존 공원</span>
+      <span><span class="sw" style="background:#8A97A6;border-radius:50%"></span>구 정비 계획 위치</span>
+      <span><span class="sw" style="background:#31577D;opacity:.35"></span>인구가 많은 곳</span>
+    </div>
+  </section>
+
+  <section class="card result" id="result">
+    <h2>추천 결과</h2>
+    <p class="big">지도에서 빈집 위치를 누르면, 이 자리에 어떤 시설이 생길 때 주민에게 가장 도움이 되는지 알려 드립니다.</p>
+  </section>
+</main>
+<footer id="sources"></footer>
+
+<script src="namgu_data.js"></script>
+<script src="house.js"></script>
+</body>
+</html>

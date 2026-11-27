@@ -3,234 +3,76 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RE:ZIP AI 남구 MVP</title>
+<title>RE:ZIP AI · 대구 남구</title>
 <style>
-  :root { --navy:#253344; --head:#31577D; --accent:#4A7BB7; --light:#EEF3F8; --line:#D5DDE6; --muted:#5B6878; --hl:#FFF4D6; --ok:#2E7D4F; --park:#3E9B5F; --parking:#4A7BB7; }
+  :root { --navy:#253344; --head:#31577D; --accent:#4A7BB7; --light:#EEF3F8; --line:#D5DDE6; --muted:#5B6878; --ok:#2E7D4F; }
   * { box-sizing:border-box; min-width:0; }
-  body { margin:0; overflow-x:clip; font-family:"Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif; color:var(--navy); background:#F7F9FB; font-size:14px; }
-  header { background:#fff; border-bottom:1px solid var(--line); padding:12px 24px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
-  header h1 { margin:0; font-size:20px; font-weight:600; }
-  header .sub { color:var(--muted); }
-  header .spacer { flex:1; }
-  .badge { background:#E3F3E9; color:var(--ok); border:1px solid #BFE3CC; padding:2px 8px; border-radius:10px; font-size:12px; }
-  .btn { border:1px solid var(--line); background:#fff; border-radius:18px; padding:7px 14px; font:inherit; color:var(--navy); cursor:pointer; min-height:36px; text-decoration:none; display:inline-flex; align-items:center; }
-  .btn:hover, .btn:focus-visible { border-color:var(--accent); outline:none; }
-  main { display:grid; grid-template-columns:300px minmax(0,1fr); gap:18px; padding:18px 24px; max-width:1440px; margin:0 auto; }
-  @media (max-width:900px) { main { grid-template-columns:1fr; padding:14px; } header { padding:12px 14px; } }
-  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:16px; }
-  .card h2 { font-size:15px; margin:0 0 12px; color:var(--head); }
-  label { display:block; margin:12px 0 4px; color:var(--muted); font-size:13px; }
-  input[type=range] { width:100%; }
-  select { width:100%; font:inherit; font-size:16px; padding:8px; border:1px solid var(--line); border-radius:6px; background:#fff; color:var(--navy); }
-  .row { display:flex; justify-content:space-between; align-items:center; }
-  .val { font-variant-numeric:tabular-nums; font-weight:600; }
-  .seg { display:flex; border:1px solid var(--line); border-radius:6px; overflow:hidden; margin-top:4px; flex-wrap:wrap; }
-  .seg button { flex:1; border:0; background:#fff; padding:8px 6px; cursor:pointer; font:inherit; color:var(--muted); min-height:38px; }
-  .seg button.on { background:var(--head); color:#fff; }
-  .hint { color:var(--muted); font-size:12px; line-height:1.55; margin-top:6px; }
-  .right { display:flex; flex-direction:column; gap:18px; }
-  .mapwrap { display:grid; grid-template-columns:minmax(0,600px) minmax(0,1fr); gap:18px; }
-  @media (max-width:1150px) { .mapwrap { grid-template-columns:1fr; } }
-  svg#map { width:100%; height:auto; display:block; background:#FBFCFD; border:1px solid var(--line); border-radius:6px; }
-  body[data-role=resident] svg#map { cursor:crosshair; }
-  .legend { display:flex; gap:12px; flex-wrap:wrap; margin-top:8px; color:var(--muted); font-size:12px; }
-  .legend span { display:inline-flex; align-items:center; gap:5px; }
-  .sw { width:12px; height:12px; display:inline-block; border-radius:2px; flex:none; }
-  table { width:100%; border-collapse:collapse; font-size:13px; }
-  th { background:var(--head); color:#fff; font-weight:600; text-align:left; padding:8px; white-space:nowrap; }
-  td { border-bottom:1px solid var(--line); padding:8px; vertical-align:top; }
-  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
-  tr.best td { background:var(--hl); }
-  tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--accent); }
-  #rows tr, #dongRows tr { cursor:pointer; }
-  .bar { height:8px; background:var(--light); border-radius:4px; overflow:hidden; margin-top:4px; }
-  .bar i { display:block; height:100%; background:var(--accent); }
-  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; }
-  .kpi { background:var(--light); border-radius:6px; padding:10px; }
-  .kpi .k { color:var(--muted); font-size:12px; }
-  .kpi .v { font-size:18px; font-weight:600; font-variant-numeric:tabular-nums; }
-  .explain { white-space:pre-wrap; line-height:1.7; font-size:13px; background:var(--light); border-left:4px solid var(--accent); padding:12px 14px; border-radius:4px; }
-  .big { font-size:17px; line-height:1.6; margin:0 0 10px; }
-  .tag { display:inline-block; font-size:12px; padding:1px 8px; border-radius:9px; background:var(--light); color:var(--head); }
-  .tag.ok { background:#E3F3E9; color:var(--ok); }
-  .item { padding:10px 0; border-top:1px solid var(--line); }
-  .item:first-child { border-top:0; }
-  .after { color:var(--ok); font-weight:600; }
-  ul.info { margin:0; padding-left:18px; line-height:1.7; }
-  footer { color:var(--muted); font-size:12px; text-align:center; padding:8px 14px 24px; line-height:1.7; }
-  .for-admin, .for-owner, .for-resident { display:none; }
-  body[data-role=admin] .for-admin, body[data-role=owner] .for-owner, body[data-role=resident] .for-resident { display:block; }
-  #chooser { position:fixed; inset:0; background:rgba(37,51,68,.55); display:none; align-items:center; justify-content:center; padding:16px; z-index:10; overflow-y:auto; }
-  body:not([data-role]) #chooser, body.choosing #chooser { display:flex; }
-  .chooser-box { background:#fff; border-radius:12px; padding:24px; max-width:760px; width:100%; }
-  .chooser-box h2 { margin:0 0 6px; font-size:22px; }
-  .chooser-box p { margin:0 0 18px; color:var(--muted); }
-  .roles { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
-  @media (max-width:640px) { .roles { grid-template-columns:1fr; } }
-  .roles button { text-align:left; border:1px solid var(--line); border-radius:10px; background:#fff; padding:16px; font:inherit; color:var(--navy); cursor:pointer; }
-  .roles button:hover, .roles button:focus-visible { border-color:var(--accent); background:#F3F7FC; outline:none; }
-  .roles b { display:block; font-size:16px; margin-bottom:6px; }
-  .roles span { color:var(--muted); font-size:13px; line-height:1.5; }
-
-  /* 지도 도구 */
-  .maptools { align-items:center; gap:10px; margin:-4px 0 10px; }
-  .maptools .seg { flex:1; margin:0; }
-  .maptools .hint { margin:0; white-space:nowrap; }
-  body[data-role=admin] .maptools { display:flex; }
-  .maphint { display:none; }
-  .short { display:none; }
-  .tablewrap { overflow-x:auto; }
-  .ai-actions { display:flex; gap:8px; flex-wrap:wrap; }
-  .ai-actions .btn { background:var(--head); color:#fff; border-color:var(--head); }
-  .ai-actions .btn:disabled { opacity:.5; cursor:wait; }
-  .ai-out { margin-top:10px; border-left-color:#8E5BB5; background:#F6F2FA; }
-  .ai-ok { color:var(--ok); font-weight:600; }
-  .ai-bad { color:#A33; font-weight:600; }
-  #aiCopy { margin-top:8px; }
-
-  /* 터치하기 쉬운 슬라이더 */
-  input[type=range] { -webkit-appearance:none; appearance:none; height:32px; background:transparent; accent-color:var(--head); }
-  input[type=range]::-webkit-slider-runnable-track { height:6px; background:#D5DDE6; border-radius:3px; }
-  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:26px; height:26px; margin-top:-10px; border-radius:50%; background:var(--head); border:3px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,.3); }
-  input[type=range]::-moz-range-track { height:6px; background:#D5DDE6; border-radius:3px; }
-  input[type=range]::-moz-range-thumb { width:22px; height:22px; border-radius:50%; background:var(--head); border:3px solid #fff; }
-  input[type=range]:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-
-  /* 휴대폰·태블릿 */
-  @media (max-width:900px) {
-    header { padding:10px 12px; gap:8px; row-gap:4px; }
-    header h1 { font-size:18px; }
-    header .badge { display:none; }
-    .long { display:none; } .short { display:inline; }
-    header .sub { order:9; flex-basis:100%; font-size:12px; }
-    .btn { padding:6px 12px; min-height:40px; font-size:13px; }
-    .seg button { min-height:44px; }
-    main { display:flex; flex-direction:column; gap:12px; padding:12px 12px calc(var(--sheet-h, 150px) + 16px); }
-    .right, .mapwrap { display:contents; }
-    .c-map { order:1; padding:12px; }
-    .c-panel { order:2; }
-    .c-methods { order:3; }
-    .c-admin { order:4; }
-    footer { padding-bottom:calc(var(--sheet-h, 150px) + 16px); }
-    .card { padding:14px; }
-    .card h2 { font-size:15px; }
-    .maphint { display:block; margin:-4px 0 10px; font-size:15px; }
-    .big { font-size:16px; }
-    /* 조작 영역은 화면 아래에 고정 */
-    .controls { position:fixed; left:0; right:0; bottom:0; z-index:5; border-radius:14px 14px 0 0; border:0; border-top:1px solid var(--line);
-      box-shadow:0 -4px 18px rgba(37,51,68,.14); padding:10px 14px calc(10px + env(safe-area-inset-bottom)); max-height:45vh; overflow-y:auto; }
-    .controls .sheet-hide { display:none !important; }
-    .controls label { margin:8px 0 0; }
-    .controls .row label { margin:0; }
-    .controls .seg { margin-top:0; }
-    body[data-role=admin] .controls .row { margin-top:8px; }
-    /* 표 → 카드 */
-    table.stack thead { display:none; }
-    table.stack tr { display:grid; grid-template-columns:1fr 1fr; gap:2px 12px; padding:10px 8px; border-bottom:1px solid var(--line); }
-    table.stack td { border:0; padding:2px 0; text-align:left; white-space:normal; }
-    table.stack td.num { text-align:left; }
-    table.stack td::before { content:attr(data-l); display:block; color:var(--muted); font-size:11px; }
-    table.stack td[data-wide] { grid-column:1 / -1; }
-    table.stack td.title { grid-column:1 / -1; font-weight:600; font-size:14px; }
-    table.stack td.title::before { display:none; }
-    #dongRows td { padding:7px 4px; }
-  }
-  @media (max-width:420px) {
-    .maptools .hint { display:none; }
-    .seg button { padding:8px 4px; font-size:13px; }
-  }
+  body { margin:0; overflow-x:clip; font-family:"Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif; color:var(--navy); background:#F7F9FB; font-size:15px; line-height:1.55; }
+  .hero { background:var(--head); color:#fff; padding:clamp(28px,6vw,56px) max(5vw,16px) clamp(56px,8vw,88px); }
+  .hero .eyebrow { font-size:13px; opacity:.8; margin:0 0 8px; }
+  .hero h1 { margin:0 0 10px; font-size:clamp(28px,5vw,44px); line-height:1.1; font-weight:700; }
+  .hero p { margin:0; max-width:640px; opacity:.9; font-size:16px; }
+  .wrap { max-width:1100px; margin:-44px auto 0; padding:0 max(4vw,14px) 32px; }
+  h2 { font-size:18px; margin:0 0 12px; }
+  .roles { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+  @media (max-width:760px) { .roles { grid-template-columns:1fr; } }
+  a.role { display:flex; flex-direction:column; gap:8px; background:#fff; border:1px solid var(--line); border-radius:12px; padding:20px; color:var(--navy); text-decoration:none; box-shadow:0 4px 14px rgba(37,51,68,.08); min-height:44px; }
+  a.role:hover, a.role:focus-visible { border-color:var(--accent); outline:none; box-shadow:0 6px 18px rgba(49,87,125,.18); }
+  a.role .who { font-size:13px; color:var(--muted); }
+  a.role b { font-size:20px; }
+  a.role .q { font-size:15px; }
+  a.role .go { margin-top:auto; color:var(--head); font-weight:600; font-size:14px; }
+  a.role.main { border:2px solid var(--accent); }
+  .facts { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin:22px 0; }
+  @media (max-width:760px) { .facts { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  .fact { background:#fff; border:1px solid var(--line); border-radius:8px; padding:12px 14px; }
+  .fact .v { font-size:22px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .fact .k { font-size:12px; color:var(--muted); }
+  .note { color:var(--muted); font-size:13px; }
+  .links { display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; }
+  .links a { color:var(--head); }
+  footer { color:var(--muted); font-size:12px; text-align:center; padding:8px 14px 28px; line-height:1.7; }
 </style>
 </head>
 <body>
-<div id="chooser" role="dialog" aria-modal="true" aria-labelledby="chooserTitle">
-  <div class="chooser-box">
-    <h2 id="chooserTitle">어떤 분이신가요?</h2>
-    <p>대구 남구 실제 데이터로 분석한 결과를 사용자 유형에 맞게 보여드립니다.</p>
-    <div class="roles">
-      <button data-role="admin"><b>행정 담당자</b><span>예산 안에서 어디에 정비하면 도보권 사각지대가 가장 줄어드는지, 어느 동 빈집 소유자를 먼저 접촉할지 봅니다.</span></button>
-      <button data-role="owner"><b>빈집 소유자</b><span>내 빈집이 있는 동의 시설 부족 정도, 정비 추천 여부, 조례상 지원 제도를 확인합니다.</span></button>
-      <button data-role="resident"><b>지역 주민</b><span>지도에서 우리 집 위치를 누르면 가까운 주차장·공원과 정비 후 새로 생기는 시설을 봅니다.</span></button>
-    </div>
+<section class="hero">
+  <p class="eyebrow">RE:ZIP AI · 대구 남구 빈집 활용</p>
+  <h1>비어 있는 집을,<br>동네에 필요한 공간으로.</h1>
+  <p>남구 실제 인구·시설·빈집 데이터로 빈집을 무엇으로 바꾸면 주민에게 가장 도움이 되는지 알려 드립니다.</p>
+</section>
+
+<div class="wrap">
+  <h2 style="color:#fff;margin-bottom:14px;visibility:hidden">어떤 분이신가요?</h2>
+  <div class="roles">
+    <a class="role main" href="house.html">
+      <span class="who">빈집 소유자</span>
+      <b>빈집 용도 추천</b>
+      <span class="q">내 빈집을 주차장·쉼터 중 무엇으로 바꾸면 좋을까? 몇 명에게 도움이 되고, 어떤 지원을 받을 수 있을까?</span>
+      <span class="go">내 빈집 확인하기 →</span>
+    </a>
+    <a class="role" href="plan.html">
+      <span class="who">구청·시청 담당자</span>
+      <b>구 전체 정비 계획</b>
+      <span class="q">예산 안에서 어디를 정비해야 가장 많은 주민이 혜택을 볼까? 어느 동 소유자를 먼저 설득할까?</span>
+      <span class="go">정비 계획 보기 →</span>
+    </a>
+    <a class="role" href="town.html">
+      <span class="who">지역 주민</span>
+      <b>우리 동네</b>
+      <span class="q">우리 집 주변에 주차장·공원이 얼마나 가까울까? 빈집 정비 후 무엇이 새로 생길까?</span>
+      <span class="go">우리 동네 보기 →</span>
+    </a>
   </div>
+
+  <div class="facts" aria-label="남구 데이터 요약">
+    <div class="fact"><div class="v">504호</div><div class="k">남구 빈집 (2025.6)</div></div>
+    <div class="fact"><div class="v">136,119명</div><div class="k">남구 인구 (2024)</div></div>
+    <div class="fact"><div class="v">288개</div><div class="k">집계구 단위 분석</div></div>
+    <div class="fact"><div class="v">63곳</div><div class="k">기존 주차장·공원</div></div>
+  </div>
+  <p class="note">거리는 직선 거리, 정비비는 가정값, 65세 이상 인구와 구역별 빈집 수는 추정치입니다. 지원 조건은 대구광역시 빈집 및 소규모주택 정비 조례(2026.10.30 시행) 원문 기준입니다.</p>
+  <div class="links note"><a href="sim.html">가상 시뮬레이션 (방식 비교 설명용)</a> · <a href="https://github.com/adamamaa/rezip">GitHub 저장소</a></div>
 </div>
-
-<header>
-  <h1>RE:ZIP AI · 대구 남구</h1>
-  <span class="sub" id="roleSub"></span>
-  <span class="badge">실제 공공데이터</span>
-  <span class="spacer"></span>
-  <a class="btn" href="sim.html"><span class="long">가상 시뮬레이션</span><span class="short">가상 데모</span></a>
-  <button class="btn" id="switchRole" aria-label="사용자 유형 바꾸기"><span class="long">사용자 유형 바꾸기</span><span class="short">유형 변경</span></button>
-</header>
-
-<main>
-  <section class="card controls" id="controls">
-    <h2 class="sheet-hide">시설 유형</h2>
-    <div class="seg" id="type"></div>
-    <div class="hint sheet-hide" id="typeHint"></div>
-
-    <div class="for-admin">
-      <div class="row"><label for="budget">예산</label><span class="val" id="budgetV"></span></div>
-      <input type="range" id="budget" min="0" step="1">
-      <div class="hint sheet-hide" id="budgetHint"></div>
-    </div>
-
-    <div class="for-owner">
-      <label for="ownerDong">내 빈집이 있는 동</label>
-      <select id="ownerDong"></select>
-    </div>
-
-    <div class="for-resident sheet-hide">
-      <p class="big" style="font-size:15px;margin-top:14px">지도에서 우리 집과 가까운 곳을 눌러 주세요.</p>
-    </div>
-    <div class="hint sheet-hide" style="margin-top:14px" id="assumption"></div>
-  </section>
-
-  <section class="right">
-    <div class="card for-admin c-methods">
-      <h2>방식 비교 <span class="hint" style="font-weight:normal">행을 누르면 지도에 표시됩니다</span></h2>
-      <div class="tablewrap"><table class="stack" id="methodTable">
-        <thead><tr><th>방식</th><th>정비 위치 (동)</th><th class="num">실제 편익</th><th class="num">새로 걸어갈 수<br>있게 된 인구</th><th class="num">비용</th><th class="num">계산상 점수</th></tr></thead>
-        <tbody id="rows"></tbody>
-      </table></div>
-      <div class="hint">편익 = 도보권에 들어오는 인구 × 지금 그 시설이 먼 정도. 계산상 점수는 위치별 편익을 단순히 더한 값이라 같은 주민을 여러 번 셉니다.</div>
-    </div>
-
-    <div class="mapwrap">
-      <div class="card c-map">
-        <h2 id="mapTitle">지도</h2>
-        <div class="for-admin maptools"><span class="hint">지도 색깔</span><div class="seg" id="metric"></div></div>
-        <p class="maphint for-resident">지도에서 우리 집과 가까운 곳을 눌러 주세요.</p>
-        <svg id="map" viewBox="0 0 600 560" role="img" aria-label="대구 남구 지도"></svg>
-        <div class="legend" id="legend"></div>
-      </div>
-
-      <div class="card for-admin c-admin">
-        <h2>소유자 접촉 우선순위</h2>
-        <div id="explain" class="explain"></div>
-        <div class="ai" id="aiBox" hidden>
-          <h2 style="margin-top:18px">Claude AI <span class="hint" style="font-weight:normal">엔진 결과와 조례 원문만 근거로 씁니다</span></h2>
-          <div class="ai-actions"><button class="btn" id="aiReview">AI 검토 의견</button><button class="btn" id="aiLetter">소유자 안내문 초안</button></div>
-          <div id="aiStatus" class="hint" role="status"></div>
-          <div id="aiOut" class="explain ai-out" hidden></div>
-          <button class="btn" id="aiCopy" hidden>복사</button>
-        </div>
-        <p class="hint" id="aiOff">claude.ai에서 이 페이지를 열면 Claude가 검토 의견과 소유자 안내문 초안을 써 줍니다.</p>
-        <h2 style="margin-top:18px">동별 현황 <span class="hint" style="font-weight:normal">도보권 밖 인구 많은 순</span></h2>
-        <div style="overflow-x:auto"><table>
-          <thead><tr><th>동</th><th class="num">빈집</th><th class="num">인구</th><th>도보권 밖 인구</th><th class="num">추천</th></tr></thead>
-          <tbody id="dongRows"></tbody>
-        </table></div>
-      </div>
-
-      <div class="card for-owner c-panel" id="ownerPanel"></div>
-      <div class="card for-resident c-panel" id="residentPanel"></div>
-    </div>
-  </section>
-</main>
-<footer id="sources"></footer>
-
-<script src="namgu_data.js"></script>
-<script src="namgu.js"></script>
+<footer>출처: 행정동 경계 © OpenStreetMap contributors (ODbL) · 남구 동별 빈집 현황 (data.go.kr 15114199) · 전국주차장정보표준데이터 · 전국도시공원정보표준데이터 · 집계구 인구·주택 (통계지리정보서비스 SGIS)</footer>
 </body>
 </html>
