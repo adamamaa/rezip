@@ -13,7 +13,7 @@
 
 ## 1순위: MVP 발굴 모드에 필요한 데이터
 
-이 6가지가 있으면 `engine/rezip/scenarios.py` 의 가상 데이터를 실제 남구 데이터로 바꿀 수 있습니다.
+이 데이터가 있으면 `engine/rezip/scenarios.py` 의 가상 데이터를 실제 남구 데이터로 바꿀 수 있습니다.
 
 | 용도 | 데이터 | 출처 | 형태 | 확인 상태 | 상태 | 담당 |
 |---|---|---|---|---|---|---|
@@ -23,7 +23,8 @@
 | 주차장 | 전국주차장정보표준데이터 | [data.go.kr 15012896](https://www.data.go.kr/data/15012896/standard.do) | 파일 + API | 확인됨. 위도·경도 포함, 그리드 다운로드는 5만 건 제한 | 미확보 | |
 | 경로당·노인시설 | 대구 남구 노인복지 현황 | data.go.kr "대구광역시 남구 노인복지" 검색 | 파일 + API | 데이터셋 있음, 번호 확인 필요 | 미확보 | |
 | 공원 | 전국도시공원정보표준데이터 | data.go.kr "도시공원" 검색 | 파일 | 검색으로 확인 못함, 포털에서 확인 필요 | 미확보 | |
-| 도보 거리 | OpenStreetMap 도로망 | OSMnx 라이브러리 | 라이브러리 | 키 불필요 | 미확보 | |
+| 행정동 경계 | OpenStreetMap (Nominatim) | `scripts/fetch_boundaries.py` | API (키 불필요) | 확인됨. 13개 동 면적 합계 = 남구 면적 17.66km² | ✅ 확보 (`osm/namgu_boundaries.geojson`) | |
+| 도보 거리 | OpenStreetMap 도로망 | Overpass API (OSMnx가 사용) | API (키 불필요) | ⚠️ 이 작업 환경에서 overpass-api.de가 연결을 끊고 미러도 응답 없음. 내 컴퓨터에서는 될 수 있음 | 미확보 | |
 
 ## 2순위: 선정 모드·AI 설명에 필요한 데이터
 
@@ -46,3 +47,5 @@
 | 정비 비용 (`COST_RANGE`) | 남구청 실적 | `scenarios.py` `COST_RANGE` |
 
 ※ 확인 상태는 2026.11.27 웹 검색 기준입니다. 이 작업 환경에서는 data.go.kr 페이지를 직접 열 수 없어서, ⚠️ 표시와 "확인 필요" 항목은 포털에서 한 번 더 확인해야 합니다.
+
+OpenStreetMap 데이터 © OpenStreetMap contributors, ODbL 라이선스. 발표 자료나 화면에 이 출처를 표기합니다.
