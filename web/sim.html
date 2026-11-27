@@ -84,6 +84,18 @@
   .roles button:hover, .roles button:focus-visible { border-color:var(--accent); background:#F3F7FC; outline:none; }
   .roles b { display:block; font-size:16px; margin-bottom:6px; }
   .roles span { color:var(--muted); font-size:13px; line-height:1.5; }
+  @media (max-width: 900px) {
+    header h1 { font-size:18px; }
+    header .sub { flex-basis:100%; order:9; font-size:12px; }
+    header .badge { display:none; }
+    main { display:flex; flex-direction:column; gap:12px; }
+    .right, .mapwrap { display:contents; }
+    .s-map { order:1; }
+    #ownerPanel, #residentPanel, .s-side { order:2; }
+    main > section.card { order:3; }
+    .s-methods { order:4; }
+    .seg button, .rolebtn { min-height:44px; }
+  }
 </style>
 </head>
 <body>
@@ -151,7 +163,7 @@
   </section>
 
   <section class="right">
-    <div class="card for-admin">
+    <div class="card for-admin s-methods">
       <h2>방식 비교 <span class="hint" style="font-weight:normal">행을 누르면 지도에 표시됩니다</span></h2>
       <div style="overflow-x:auto">
       <table>
@@ -163,13 +175,13 @@
     </div>
 
     <div class="mapwrap">
-      <div class="card">
+      <div class="card s-map">
         <h2 id="mapTitle">지도</h2>
         <canvas id="map" width="1040" height="1040" aria-label="가상 지역 지도"></canvas>
         <div class="legend" id="legend"></div>
       </div>
 
-      <div class="card for-admin">
+      <div class="card for-admin s-side">
         <h2>정비 전후 비교</h2>
         <div class="kpis" id="kpis"></div>
         <h2 style="margin-top:18px">추천 근거</h2>

@@ -67,7 +67,13 @@
   $("map").addEventListener("click", (e) => {
     const svg = $("map"), r = svg.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
-    if (state.role === "resident") { state.home = unP(x, y); render(); }
+    if (state.role === "resident") {
+      state.home = unP(x, y); render();
+      const panel = $("residentPanel"), top = panel.getBoundingClientRect().top;
+      if (matchMedia("(max-width:900px)").matches && top > innerHeight * 0.55) {
+        scrollBy({ top: top - innerHeight * 0.35, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      }
+    }
     if (state.role === "owner") {
       const ll = unP(x, y);
       const near = N.cells.reduce((b, c) => (distM(c.lonlat, ll) < distM(b.lonlat, ll) ? c : b));
@@ -100,8 +106,9 @@
       const dongs = Object.entries(r.picks.reduce((m, p) => ((m[p.dong] = (m[p.dong] || 0) + 1), m), {}))
         .map(([d, n]) => `${esc(d)}${n > 1 ? " ×" + n : ""}`).join(", ");
       return `<tr data-i="${i}" class="${i === 2 ? "best" : ""} ${i === state.view ? "sel" : ""}">
-        <td>${esc(r.method)}</td><td>${dongs || "-"}</td><td class="num">${ko(r.cost)}</td>
-        <td class="num">${ko(r.naive)}</td><td class="num"><b>${ko(r.actual)}</b></td><td class="num">${ko(r.newly)}명</td></tr>`;
+        <td class="title">${esc(r.method)}</td><td data-l="정비 위치 (동)" data-wide>${dongs || "-"}</td>
+        <td class="num" data-l="실제 편익"><b>${ko(r.actual)}</b></td><td class="num" data-l="새로 걸어갈 수 있게 된 인구">${ko(r.newly)}명</td>
+        <td class="num" data-l="비용">${ko(r.cost)}만원</td><td class="num" data-l="계산상 점수">${ko(r.naive)}</td></tr>`;
     }).join("");
     [...$("rows").children].forEach((tr) => tr.addEventListener("click", () => { state.view = +tr.dataset.i; renderTable(); draw(); }));
   }
@@ -182,6 +189,7 @@
   function draw() {
     if (!state.role) return;
     const t = state.type, s = T[t];
+    const z = Math.max(1, Math.min(2, 600 / Math.max(1, $("map").clientWidth || 600))); // 좁은 화면에서 글자·표시를 키운다
     let fill = () => "#EEF3F8", label = "";
     if (state.role === "admin" && state.metric !== "out") {
       const key = state.metric === "vacant" ? "vacant" : "pop";
@@ -194,18 +202,19 @@
       const tgt = s.target, max = Math.max(...N.cells.map((c) => c.g[t] * c[tgt])) || 1;
       const half = N.cell_m * scale / 2;
       cellsSvg = N.cells.map((c) => {
-        const v = c.g[t] * c[tgt] / max; if (v < 0.02) return "";
         const [x, y] = P(c.lonlat);
+        if (c.pop < 3) return `<rect x="${(x - half).toFixed(1)}" y="${(y - half).toFixed(1)}" width="${(2 * half).toFixed(1)}" height="${(2 * half).toFixed(1)}" fill="#DCE8DA"/>`; // 1ha당 3명 미만: 산지 등
+        const v = c.g[t] * c[tgt] / max; if (v < 0.02) return "";
         return `<rect x="${(x - half).toFixed(1)}" y="${(y - half).toFixed(1)}" width="${(2 * half).toFixed(1)}" height="${(2 * half).toFixed(1)}" fill="#D9822B" fill-opacity="${(0.12 + 0.7 * Math.sqrt(v)).toFixed(2)}"/>`;
       }).join("");
       label = `${s.label} 부족 수요`;
     }
     const dongs = N.dongs.map((d) => `<path d="${path(d.geometry)}" fill="${fill(d.name)}" stroke="#fff" stroke-width="2"/>`).join("");
     const outline = N.dongs.map((d) => `<path d="${path(d.geometry)}" fill="none" stroke="#31577D" stroke-opacity=".55" stroke-width="1"/>`).join("");
-    const names = N.dongs.map((d) => { const [x, y] = P(centroid(d.geometry)); return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="11" fill="#253344" stroke="#fff" stroke-width="3" paint-order="stroke">${esc(d.name)}</text>`; }).join("");
+    const names = N.dongs.map((d) => { const [x, y] = P(centroid(d.geometry)); return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="${(11 * z).toFixed(1)}" fill="#253344" stroke="#fff" stroke-width="${(3 * z).toFixed(1)}" paint-order="stroke">${esc(d.name)}</text>`; }).join("");
     const sup = N.supply[t].map((f) => { const [x, y] = P(f.lonlat); return t === "parking"
-      ? `<rect x="${x - 4}" y="${y - 4}" width="8" height="8" fill="#fff" stroke="${COLOR[t]}" stroke-width="2.5"><title>${esc(f.name)}</title></rect>`
-      : `<circle cx="${x}" cy="${y}" r="4.5" fill="#fff" stroke="${COLOR[t]}" stroke-width="2.5"><title>${esc(f.name)}</title></circle>`; }).join("");
+      ? `<rect x="${x - 4 * z}" y="${y - 4 * z}" width="${8 * z}" height="${8 * z}" fill="#fff" stroke="${COLOR[t]}" stroke-width="${2.5 * z}"><title>${esc(f.name)}</title></rect>`
+      : `<circle cx="${x}" cy="${y}" r="${4.5 * z}" fill="#fff" stroke="${COLOR[t]}" stroke-width="${2.5 * z}"><title>${esc(f.name)}</title></circle>`; }).join("");
     let picks = [];
     if (state.role === "admin") picks = runs()[state.view].picks;
     else picks = N.runs[t][DEFAULT_BUDGET[t]][2].picks;
@@ -213,21 +222,33 @@
     const pk = picks.map((p) => { const [x, y] = P(p.lonlat);
       const mine = state.role === "owner" && p.dong === state.ownerDong;
       return `<circle cx="${x}" cy="${y}" r="${rad.toFixed(1)}" fill="${COLOR[t]}" fill-opacity=".12" stroke="${COLOR[t]}" stroke-width="${mine ? 3 : 2}" ${state.role === "owner" ? 'stroke-dasharray="6 5"' : ""}/>
-        <circle cx="${x}" cy="${y}" r="6" fill="${COLOR[t]}" stroke="#fff" stroke-width="2"/>`; }).join("");
+        <circle cx="${x}" cy="${y}" r="${6 * z}" fill="${COLOR[t]}" stroke="#fff" stroke-width="${2 * z}"/>`; }).join("");
     const sel = state.role === "owner" ? (() => { const d = N.dongs.find((x) => x.name === state.ownerDong); return `<path d="${path(d.geometry)}" fill="none" stroke="#253344" stroke-width="3"/>`; })() : "";
     let home = "";
     if (state.role === "resident" && state.home) {
       const [x, y] = P(state.home);
-      home = `<circle cx="${x}" cy="${y}" r="${(500 * scale).toFixed(1)}" fill="none" stroke="#253344" stroke-dasharray="4 5"/><path d="M${x},${y - 11} L${x + 10},${y} L${x + 7},${y} L${x + 7},${y + 9} L${x - 7},${y + 9} L${x - 7},${y} L${x - 10},${y} Z" fill="#E0453A" stroke="#fff" stroke-width="2"/>`;
+      const k = z;
+      home = `<circle cx="${x}" cy="${y}" r="${(500 * scale).toFixed(1)}" fill="none" stroke="#253344" stroke-dasharray="4 5"/><path d="M${x},${y - 11 * k} L${x + 10 * k},${y} L${x + 7 * k},${y} L${x + 7 * k},${y + 9 * k} L${x - 7 * k},${y + 9 * k} L${x - 7 * k},${y} L${x - 10 * k},${y} Z" fill="#E0453A" stroke="#fff" stroke-width="${2 * k}"/>`;
     }
     $("map").innerHTML = dongs + cellsSvg + outline + pk + sup + sel + home + names;
     const viewName = state.role === "admin" ? runs()[state.view].method : "구청 추천 조합";
     $("mapTitle").textContent = `대구 남구 · ${viewName} · 색: ${label}`;
     $("legend").innerHTML = `
       <span><span class="sw" style="background:#D9822B;opacity:.7"></span>${s.label}이(가) 멀어 불편한 ${s.target_label}</span>
+      <span><span class="sw" style="background:#DCE8DA"></span>인구 희박 (1ha당 3명 미만, 앞산 일대)</span>
       <span><span class="sw" style="background:#fff;border:2px solid ${COLOR[t]};${t === "shelter" ? "border-radius:50%" : ""}"></span>기존 ${s.label}</span>
       <span><span class="sw" style="background:${COLOR[t]};border-radius:50%"></span>정비 추천 위치 (원: 도보 ${s.radius}m)</span>`;
   }
+
+  const sheetObs = new ResizeObserver(() => {
+    const c = $("controls");
+    const fixed = getComputedStyle(c).position === "fixed";
+    document.documentElement.style.setProperty("--sheet-h", fixed ? c.offsetHeight + "px" : "0px");
+  });
+  sheetObs.observe($("controls"));
+  let lastW = 0;
+  const mapObs = new ResizeObserver(() => { const w = $("map").clientWidth; if (Math.abs(w - lastW) > 20) { lastW = w; draw(); } });
+  mapObs.observe($("map"));
 
   $("sources").innerHTML = "출처: " + N.sources.map(esc).join(" · ");
   const initial = location.hash.slice(1);
