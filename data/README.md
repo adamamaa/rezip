@@ -31,9 +31,9 @@ LAW_OC=법령정보_OC
 | 빈집 수·등급 | 대구광역시 남구 동별 빈집 현황 (2025.6.1 기준) | data.go.kr 15114199 (api.odcloud.kr) | API | ✅ 연결됨. 13개 동, 합계 504호, 1~3등급별 수 | ✅ 확보 (`namgu_vacant_by_dong.csv`, 동 경계 GeoJSON에도 추가) · `scripts/fetch_vacant.py` | |
 | 인구·고령 인구 | SGIS 오픈API | [sgis.kostat.go.kr/developer](https://sgis.kostat.go.kr/developer/html/main.html) | API (인증키) | 🔑 연결 확인 (API 주소가 sgisapi.mods.go.kr로 이전됨). 키 발급 필요 | 키 대기 | |
 | 인구 격자·경계 | SGIS 격자 통계 및 경계 | data.go.kr "SGIS 격자 통계 및 경계" | 파일 (CSV, SHP) | 확인됨. 집계구 경계는 SGIS 자료제공 메뉴에서 따로 신청 | 미확보 | |
-| 주차장 | 전국주차장정보표준데이터 | [data.go.kr 15012896](https://www.data.go.kr/data/15012896/standard.do) | 파일 + API | 확인됨. 위도·경도 포함, 그리드 다운로드는 5만 건 제한 | 미확보 | |
-| 경로당·노인시설 | 대구 남구 노인복지 현황 | data.go.kr "대구광역시 남구 노인복지" 검색 | 파일 + API | 데이터셋 있음, 번호 확인 필요 | 미확보 | |
-| 공원 | 전국도시공원정보표준데이터 | data.go.kr "도시공원" 검색 | 파일 | 검색으로 확인 못함, 포털에서 확인 필요 | 미확보 | |
+| 주차장 | 전국주차장정보표준데이터 | [data.go.kr 15012896](https://www.data.go.kr/data/15012896/standard.do) (api.data.go.kr) | API | ✅ 연결됨. 전국 19,012건 중 남구 40곳, 모두 위도·경도 있음 | ✅ 확보 (`facilities/namgu_parking.csv`) · `scripts/fetch_facilities.py` | |
+| 경로당·노인시설 | 대구광역시 남구_노인복지시설 현황 (2026.9.19 기준) | data.go.kr 3072257 (api.odcloud.kr) | API | ✅ 연결됨. 146곳. ⚠️ **경로당은 포함 안 됨**(요양·재가·의료복지시설 위주), 좌표 없이 주소만 있음 → 주소를 좌표로 바꾸는 작업 필요 | ✅ 확보 (`facilities/namgu_elderly_welfare.csv`) | |
+| 공원 | 전국도시공원정보표준데이터 | api.data.go.kr | API | ✅ 연결됨. 전국 18,376건 중 남구 23곳, 모두 위도·경도 있음 | ✅ 확보 (`facilities/namgu_parks.csv`) | |
 | 행정동 경계 | OpenStreetMap (Nominatim) | `scripts/fetch_boundaries.py` | API (키 불필요) | 확인됨. 13개 동 면적 합계 = 남구 면적 17.66km² | ✅ 확보 (`osm/namgu_boundaries.geojson`) | |
 | 도보 거리 | OpenStreetMap 도로망 | Overpass API (OSMnx가 사용), Geofabrik 파일 | API·파일 (키 불필요) | ❌ 이 작업 환경에서는 두 서버 모두 연결을 끊음. 내 컴퓨터에서는 될 수 있음 | 미확보 | |
 
