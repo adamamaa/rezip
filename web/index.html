@@ -6,13 +6,14 @@
 <title>RE:ZIP AI 프로토타입</title>
 <style>
   :root { --navy:#253344; --head:#31577D; --accent:#4A7BB7; --light:#EEF3F8; --line:#D5DDE6; --muted:#5B6878; --hl:#FFF4D6; }
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; min-width:0; }
+  body { overflow-x:clip; }
   body { margin:0; font-family: "Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif; color:var(--navy); background:#F7F9FB; font-size:14px; }
   header { background:#fff; border-bottom:1px solid var(--line); padding:14px 24px; display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; }
   header h1 { margin:0; font-size:20px; font-weight:600; }
   header .sub { color:var(--muted); }
   .badge { background:#FDECEC; color:#A33; border:1px solid #F3C7C7; padding:2px 8px; border-radius:10px; font-size:12px; }
-  main { display:grid; grid-template-columns: 300px 1fr; gap:18px; padding:18px 24px; max-width:1400px; margin:0 auto; }
+  main { display:grid; grid-template-columns: 300px minmax(0,1fr); gap:18px; padding:18px 24px; max-width:1400px; margin:0 auto; }
   @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
   .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:16px; }
   .card h2 { font-size:15px; margin:0 0 12px; color:var(--head); }
@@ -80,10 +81,12 @@
   <section class="right">
     <div class="card">
       <h2>방식 비교 <span class="hint" style="font-weight:normal">행을 누르면 지도에 표시됩니다</span></h2>
+      <div style="overflow-x:auto">
       <table>
         <thead><tr><th>방식</th><th>선택 조합</th><th class="num">비용(만원)</th><th class="num">계산상 점수</th><th class="num">실제 편익<br>(중복 제거)</th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
+      </div>
       <div class="hint">계산상 점수는 빈집별 편익을 단순히 더한 값입니다. 같은 주민이 여러 시설의 도보권에 겹치면 여러 번 세어집니다. 실제 편익은 한 번만 셉니다.</div>
     </div>
 
