@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "",
+  "outputDirectory": "web",
+  "cleanUrls": true,
+  "functions": {
+    "api/explain.js": { "maxDuration": 30 }
+  }
+}

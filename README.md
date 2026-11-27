@@ -29,6 +29,7 @@ PRD 13장 예시 (예산 1억원, 가상 후보 6개소):
 
 ```
 docs/      기획 문서 (PRD)
+api/       Vercel 서버 함수 (explain.js: Gemini로 AI 설명 생성)
 engine/    Python 최적화 엔진 (OR-Tools CP-SAT) + CLI + 테스트
   rezip/model.py      데이터 모델, 편익 계산 (PRD 11장)
   rezip/optimize.py   커버리지 최적화와 비교 기준 ⓐⓑ (PRD 12장)
@@ -95,6 +96,24 @@ python -m pytest -q                              # 테스트
 ```
 
 `--llm` 은 `ANTHROPIC_API_KEY` 환경변수(또는 `ant auth login`)가 필요합니다. 인증 정보가 없거나 호출이 실패하면 기본 설명으로 자동 대체됩니다. Claude가 쓴 설명에 엔진 결과에 없는 숫자가 하나라도 있으면 그 설명은 폐기됩니다 (환각 방지 장치, PRD 14장).
+
+## 배포 (Vercel)
+
+저장소 루트의 `vercel.json` 이 배포 방법을 정합니다. `web/` 폴더를 그대로 정적 사이트로 올리고, `api/explain.js` 를 서버 함수로 올립니다. Python 엔진(`engine/`)과 `data/`, `docs/` 는 `.vercelignore` 로 제외합니다. (이게 없으면 Vercel이 Python 앱으로 잘못 인식합니다.)
+
+1. Vercel에서 **Add New → Project → GitHub 저장소 `rezip` Import**
+2. Root Directory는 **저장소 루트 그대로** 둡니다 (`engine` 이나 `web` 으로 바꾸지 않음). Framework Preset은 `vercel.json` 이 정하므로 건드리지 않아도 됩니다.
+3. **Settings → Environment Variables** 에 추가하고 다시 배포합니다.
+
+| 이름 | 값 | 필수 |
+|---|---|---|
+| `GEMINI_API_KEY` | Google AI Studio에서 발급한 Gemini API 키 | AI 설명을 쓰려면 필수 |
+| `GEMINI_MODEL` | 기본값 `gemini-3.5-flash`. 다른 모델을 쓸 때만 | 선택 |
+
+- 키가 없어도 사이트는 동작하고, AI 버튼만 숨겨집니다.
+- 주소: `/` 시작, `/house` 빈집 용도 추천, `/plan` 정비 계획, `/town` 우리 동네, `/sim` 가상 시뮬레이션
+- **AI 비용 보호:** 지시문은 서버에 고정되어 있어 배포된 API로 다른 질문을 시킬 수 없고, 다른 사이트에서의 호출은 막습니다. 같은 IP는 10분에 10번까지입니다(서버 인스턴스별, 최선 노력). 확실한 상한은 Google AI Studio에서 사용 한도를 걸어 두세요.
+- claude.ai 링크(artifact)에서 열면 Gemini 대신 보는 사람의 Claude를 씁니다. 두 경우 모두 글 속 숫자가 계산 결과에 없으면 폐기합니다.
 
 ## 데이터에 대해
 

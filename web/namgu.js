@@ -277,62 +277,41 @@
       조례근거: ORDINANCE,
     };
   }
-  const PROMPTS = {
-    review: "당신은 대구 남구청 빈집 정비 담당 공무원의 검토를 돕는 보조자입니다. 아래 JSON은 최적화 엔진의 계산 결과입니다. 판단은 엔진이 이미 끝냈으니, 결과를 사업 검토 문서에 옮겨 쓸 수 있게 설명하세요.\n형식: 한국어 평문, 머리말·마크다운 없이 6~8문장.\n내용: ① 추천 조합과 기대 효과 ② 빈집 많은 동부터 정비하는 방식, 단순 합산 방식과의 차이와 그 이유(같은 주민을 여러 번 세는 문제) ③ 먼저 접촉할 동 ④ 한계와 현장 확인이 필요한 점 ⑤ 조례 근거 조항.",
-    letter: "당신은 대구 남구청이 빈집 소유자에게 보낼 정비 참여 안내문 초안을 씁니다. 아래 JSON의 RE_ZIP_추천_동별에서 정비 위치가 가장 많은 동(같으면 위치주변추정빈집이 많은 동) 하나를 골라, 그 동 빈집 소유자에게 보내는 안내문을 쓰세요.\n형식: 한국어, 제목 한 줄 + 본문 5~7문장 + 문의 안내 한 줄. 마크다운 없이. 정중하고 쉬운 말로.\n내용: 이 동에 해당 시설이 왜 필요한지(도보권 밖 수요 인구), 빈집을 공공용지로 제공하면 받을 수 있는 지원(조례 조항), 의무기간과 환수 조건, 지원 금액은 시장이 정한다는 점. 구체적 지원 금액은 쓰지 마세요.",
-  };
-  const RULES = "\n\n규칙: 숫자는 JSON에 있는 값만 그대로 쓰세요. 새로 계산하거나 반올림하거나 추정하지 마세요. 문장 속 숫자는 자동 검증되며, JSON에 없는 숫자가 하나라도 있으면 글 전체가 폐기됩니다. 조례는 조례근거에 있는 내용만 인용하세요.\n\nJSON:\n";
-  const NUM = /\d[\d,]*(?:\.\d+)?/g;
-  const numbersIn = (o, set = new Set()) => {
-    if (Array.isArray(o)) o.forEach((v) => numbersIn(v, set));
-    else if (o && typeof o === "object") { Object.keys(o).forEach((k) => numbersIn(k, set)); Object.values(o).forEach((v) => numbersIn(v, set)); }
-    else if (typeof o === "number") set.add(Math.round(o * 10) / 10);
-    else if (typeof o === "string") (o.match(NUM) || []).forEach((n) => set.add(Math.round(parseFloat(n.replace(/,/g, "")) * 10) / 10));
-    return set;
-  };
-  function unsupported(text, data) {
-    const ok = numbersIn(data);
-    return (text.match(NUM) || []).filter((n) => { const v = Math.round(parseFloat(n.replace(/,/g, "")) * 10) / 10; return !(ok.has(v) || (Number.isInteger(v) && v >= 1 && v <= 20)); });
-  }
-  let sample = null, aiBusy = false, aiCtrl = null;
+  // AI 호출은 ai-client.js (claude.ai: Claude / 배포 서버: Gemini). 숫자 검증도 그쪽에서.
+  let aiBusy = false;
   async function ask(kind) {
-    if (!sample || aiBusy) return;
+    const AI = window.RezipAI;
+    if (!AI || aiBusy) return;
     aiBusy = true; $("aiReview").disabled = $("aiLetter").disabled = true; $("aiCopy").hidden = true;
-    const data = payload();
-    const out = $("aiOut"); out.hidden = false; out.textContent = "";
-    $("aiStatus").textContent = "Claude가 작성하는 중입니다…";
-    aiCtrl = new AbortController();
+    const data = payload(), out = $("aiOut");
+    out.hidden = false; out.textContent = ""; $("aiStatus").textContent = "AI가 작성하는 중입니다…";
     try {
-      const res = await sample(PROMPTS[kind] + RULES + JSON.stringify(data), {
-        signal: aiCtrl.signal, modelTier: "default",
-        onText: ({ text }) => { out.textContent = text; },
-      });
-      const bad = unsupported(res.text, data);
+      const res = await AI.ask("plan." + kind, data, ({ text }) => { out.textContent = text; });
+      const bad = AI.unsupported(res.text, data);
       if (bad.length) {
-        out.textContent = "";
+        out.textContent = ""; out.hidden = true;
         $("aiStatus").innerHTML = `<span class="ai-bad">근거 없는 숫자(${bad.slice(0, 5).map(esc).join(", ")})가 있어 폐기했습니다.</span> 다시 시도해 주세요.`;
       } else {
         out.textContent = res.text;
-        $("aiStatus").innerHTML = `<span class="ai-ok">숫자 검증 통과</span> · 모든 숫자가 엔진 결과와 일치합니다${res.truncated ? " (길이 제한으로 일부 잘림)" : ""}.`;
+        $("aiStatus").innerHTML = `<span class="ai-ok">숫자 검증 통과</span> · 작성: ${esc(res.by)} · 모든 숫자가 엔진 결과와 일치합니다${res.truncated ? " (길이 제한으로 일부 잘림)" : ""}.`;
         $("aiCopy").hidden = false;
       }
     } catch (e) {
       out.hidden = !out.textContent;
-      const msg = { not_granted: "Claude 사용이 허용되지 않았습니다.", rate_limited: "요청이 많습니다. 잠시 후 다시 시도해 주세요." }[e && e.code] || "Claude 응답을 받지 못했습니다.";
-      $("aiStatus").textContent = msg;
+      $("aiStatus").textContent = (e && e.code === "rate_limited") ? "요청이 많습니다. 잠시 후 다시 시도해 주세요." : (e && e.message) || "AI 응답을 받지 못했습니다.";
       if (e && e.code === "not_granted") { $("aiBox").hidden = true; $("aiOff").hidden = false; }
     } finally {
       aiBusy = false; $("aiReview").disabled = $("aiLetter").disabled = false;
     }
   }
-  $("aiReview").addEventListener("click", () => ask("review"));
-  $("aiLetter").addEventListener("click", () => ask("letter"));
-  $("aiCopy").addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText($("aiOut").textContent); $("aiCopy").textContent = "복사됨"; setTimeout(() => ($("aiCopy").textContent = "복사"), 1500); }
-    catch (e) { $("aiCopy").textContent = "복사 안 됨"; }
-  });
-  if (window.claude && typeof window.claude.use === "function") {
-    window.claude.use("sample").then((sm) => { if (sm) { sample = sm; $("aiBox").hidden = false; $("aiOff").hidden = true; } }).catch(() => {});
+  if ($("aiReview")) {
+    $("aiReview").addEventListener("click", () => ask("review"));
+    $("aiLetter").addEventListener("click", () => ask("letter"));
+    $("aiCopy").addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText($("aiOut").textContent); $("aiCopy").textContent = "복사됨"; setTimeout(() => ($("aiCopy").textContent = "복사"), 1500); }
+      catch (e) { $("aiCopy").textContent = "복사 안 됨"; }
+    });
+    if (window.RezipAI) window.RezipAI.ready.then((mode) => { if (mode) { $("aiBox").hidden = false; $("aiOff").hidden = true; } });
   }
 
   $("sources").innerHTML = "출처: " + N.sources.map(esc).join(" · ");

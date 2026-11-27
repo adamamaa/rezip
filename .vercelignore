@@ -1,0 +1,7 @@
+# Vercel에는 정적 웹(web/)과 서버 함수(api/)만 올린다.
+# Python 엔진이 올라가면 Vercel이 Python 앱으로 잘못 인식한다.
+engine/
+data/
+docs/
+*.py
+.env

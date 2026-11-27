@@ -196,13 +196,13 @@
         <h2>소유자 접촉 우선순위</h2>
         <div id="explain" class="explain"></div>
         <div class="ai" id="aiBox" hidden>
-          <h2 style="margin-top:18px">Claude AI <span class="hint" style="font-weight:normal">엔진 결과와 조례 원문만 근거로 씁니다</span></h2>
+          <h2 style="margin-top:18px">AI 설명 <span class="hint" style="font-weight:normal">엔진 결과와 조례 원문만 근거로 씁니다</span></h2>
           <div class="ai-actions"><button class="btn" id="aiReview">AI 검토 의견</button><button class="btn" id="aiLetter">소유자 안내문 초안</button></div>
           <div id="aiStatus" class="hint" role="status"></div>
           <div id="aiOut" class="explain ai-out" hidden></div>
           <button class="btn" id="aiCopy" hidden>복사</button>
         </div>
-        <p class="hint" id="aiOff">claude.ai에서 이 페이지를 열면 Claude가 검토 의견과 소유자 안내문 초안을 써 줍니다.</p>
+        <p class="hint" id="aiOff">AI 설명은 claude.ai에서 열거나, 배포 서버에 AI 키가 설정되어 있으면 나타납니다.</p>
         <h2 style="margin-top:18px">동별 현황 <span class="hint" style="font-weight:normal">도보권 밖 인구 많은 순</span></h2>
         <div style="overflow-x:auto"><table>
           <thead><tr><th>동</th><th class="num">빈집</th><th class="num">인구</th><th>도보권 밖 인구</th><th class="num">추천</th></tr></thead>
@@ -219,6 +219,8 @@
 
 <script>window.FIXED_ROLE = "resident";</script>
 <script src="namgu_data.js"></script>
+<script src="prompts.js"></script>
+<script src="ai-client.js"></script>
 <script src="namgu.js"></script>
 </body>
 </html>

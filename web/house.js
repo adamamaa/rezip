@@ -99,13 +99,13 @@
         <div class="hint">지원 금액·기준은 시장이 따로 정합니다 (제31조제5항). 동의 내용을 지키지 않으면 지원금을 돌려줘야 합니다 (제4항).</div>
       </div>
       <div class="ai" id="aiBox" hidden>
-        <h2 style="margin-top:16px">Claude AI <span class="hint" style="font-weight:normal">위 계산 결과와 조례 원문만 근거로 씁니다</span></h2>
+        <h2 style="margin-top:16px">AI 설명 <span class="hint" style="font-weight:normal">위 계산 결과와 조례 원문만 근거로 씁니다</span></h2>
         <div class="ai-actions"><button class="btn primary" id="aiExplain">AI 활용 설명</button><button class="btn primary" id="aiLetter">소유자 안내문 초안</button></div>
         <div id="aiStatus" class="hint" role="status"></div>
         <div id="aiOut" class="ai-out" hidden></div>
         <button class="btn" id="aiCopy" hidden style="margin-top:8px">복사</button>
       </div>
-      <p class="hint" id="aiOff">claude.ai에서 이 페이지를 열면 Claude가 활용 설명과 소유자 안내문을 써 줍니다.</p>`;
+      <p class="hint" id="aiOff">AI 설명은 claude.ai에서 열거나, 배포 서버에 AI 키가 설정되어 있으면 나타납니다.</p>`;
     bindAI();
   }
 
@@ -193,17 +193,7 @@
   let lastW = 0;
   new ResizeObserver(() => { const w = $("map").clientWidth; if (Math.abs(w - lastW) > 20) { lastW = w; draw(); } }).observe($("map"));
 
-  // ---------------- Claude ----------------
-  const NUM = /\d[\d,]*(?:\.\d+)?/g;
-  const numbersIn = (o, set = new Set()) => {
-    if (Array.isArray(o)) o.forEach((v) => numbersIn(v, set));
-    else if (o && typeof o === "object") { Object.keys(o).forEach((k) => numbersIn(k, set)); Object.values(o).forEach((v) => numbersIn(v, set)); }
-    else if (typeof o === "number") set.add(Math.round(o * 10) / 10);
-    else if (typeof o === "string") (o.match(NUM) || []).forEach((n) => set.add(Math.round(parseFloat(n.replace(/,/g, "")) * 10) / 10));
-    return set;
-  };
-  const unsupported = (text, data) => { const ok = numbersIn(data);
-    return (text.match(NUM) || []).filter((n) => { const v = Math.round(parseFloat(n.replace(/,/g, "")) * 10) / 10; return !(ok.has(v) || (Number.isInteger(v) && v >= 1 && v <= 20)); }); };
+  // ---------------- AI (ai-client.js: claude.ai는 Claude, 배포 서버는 Gemini) ----------------
   function payload() {
     const R = state.res;
     return {
@@ -218,20 +208,12 @@
       한계: ["거리는 직선 거리", "정비비는 가정값", "65세 이상 인구와 구역별 빈집은 추정치"],
       조례근거: [ORD.public, ORD.remodel, ORD.rule],
     };
-  }
-  const PROMPTS = {
-    explain: "당신은 대구 남구청 빈집 담당자와 소유자에게 빈집 활용 방향을 설명하는 보조자입니다. 아래 JSON은 계산 엔진의 결과입니다. 판단은 엔진이 끝냈으니 쉽게 설명하세요.\n형식: 한국어 평문, 마크다운 없이 5~7문장.\n내용: ① 가장 효과가 큰 용도와 그 이유(새로 이용 가능한 인구) ② 다른 용도와의 비교 ③ 구 정비 계획과 겹치는 부분이 있으면 그 의미 ④ 효과가 모두 작으면 리모델링 임대 검토 ⑤ 조례상 지원 조건 ⑥ 한계.",
-    letter: "당신은 대구 남구청이 이 빈집 소유자에게 보낼 활용 참여 안내문 초안을 씁니다.\n형식: 한국어, 제목 한 줄 + 본문 5~7문장 + 문의 안내 한 줄. 마크다운 없이, 정중하고 쉬운 말로.\n내용: 이 빈집 자리가 동네에 어떤 도움이 되는지(가장 효과가 큰 용도와 새로 이용 가능한 인구), 공공용지 제공이나 리모델링 임대 시 지원 조건(조례 조항), 의무기간과 환수 조건, 지원 금액은 시장이 정한다는 점. 구체적 지원 금액은 쓰지 마세요.",
-  };
-  const RULES = "\n\n규칙: 숫자는 JSON에 있는 값만 그대로 쓰세요. 새로 계산하거나 반올림하거나 추정하지 마세요. 글 속 숫자는 자동 검증되며, JSON에 없는 숫자가 하나라도 있으면 글 전체가 폐기됩니다. 조례는 조례근거에 있는 내용만 인용하세요.\n\nJSON:\n";
-  let sample = null, busy = false;
-  if (window.claude && typeof window.claude.use === "function") {
-    window.claude.use("sample").then((sm) => { sample = sm || null; bindAI(); }).catch(() => {});
-  }
+  }  let aiMode = null, busy = false;
+  if (window.RezipAI) window.RezipAI.ready.then((m) => { aiMode = m; bindAI(); });
   function bindAI() {
     const box = $("aiBox"); if (!box) return;
-    box.hidden = !sample; $("aiOff").hidden = !!sample;
-    if (!sample || box.dataset.bound) return;
+    box.hidden = !aiMode; $("aiOff").hidden = !!aiMode;
+    if (!aiMode || box.dataset.bound) return;
     box.dataset.bound = "1";
     $("aiExplain").addEventListener("click", () => ask("explain"));
     $("aiLetter").addEventListener("click", () => ask("letter"));
@@ -241,19 +223,20 @@
     });
   }
   async function ask(kind) {
-    if (!sample || busy || !state.res) return;
+    const AI = window.RezipAI;
+    if (!AI || !aiMode || busy || !state.res) return;
     busy = true; $("aiExplain").disabled = $("aiLetter").disabled = true; $("aiCopy").hidden = true;
     const data = payload(), out = $("aiOut");
-    out.hidden = false; out.textContent = ""; $("aiStatus").textContent = "Claude가 작성하는 중입니다…";
+    out.hidden = false; out.textContent = ""; $("aiStatus").textContent = "AI가 작성하는 중입니다…";
     try {
-      const res = await sample(PROMPTS[kind] + RULES + JSON.stringify(data), { modelTier: "default", onText: ({ text }) => { out.textContent = text; } });
-      const bad = unsupported(res.text, data);
+      const res = await AI.ask("house." + kind, data, ({ text }) => { out.textContent = text; });
+      const bad = AI.unsupported(res.text, data);
       if (bad.length) { out.textContent = ""; out.hidden = true; $("aiStatus").innerHTML = `<span class="ai-bad">근거 없는 숫자(${bad.slice(0, 5).map(esc).join(", ")})가 있어 폐기했습니다.</span> 다시 시도해 주세요.`; }
-      else { out.textContent = res.text; $("aiStatus").innerHTML = `<span class="ai-ok">숫자 검증 통과</span> · 모든 숫자가 계산 결과와 일치합니다${res.truncated ? " (일부 잘림)" : ""}.`; $("aiCopy").hidden = false; }
+      else { out.textContent = res.text; $("aiStatus").innerHTML = `<span class="ai-ok">숫자 검증 통과</span> · 작성: ${esc(res.by)} · 모든 숫자가 계산 결과와 일치합니다${res.truncated ? " (일부 잘림)" : ""}.`; $("aiCopy").hidden = false; }
     } catch (e) {
       out.hidden = !out.textContent;
-      $("aiStatus").textContent = { not_granted: "Claude 사용이 허용되지 않았습니다.", rate_limited: "요청이 많습니다. 잠시 후 다시 시도해 주세요." }[e && e.code] || "Claude 응답을 받지 못했습니다.";
-      if (e && e.code === "not_granted") { sample = null; bindAI(); }
+      $("aiStatus").textContent = (e && e.code === "rate_limited") ? "요청이 많습니다. 잠시 후 다시 시도해 주세요." : (e && e.message) || "AI 응답을 받지 못했습니다.";
+      if (e && e.code === "not_granted") { aiMode = null; bindAI(); }
     } finally { busy = false; if ($("aiExplain")) $("aiExplain").disabled = $("aiLetter").disabled = false; }
   }
 
