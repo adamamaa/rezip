@@ -3,7 +3,18 @@
 지금 프로토타입은 가상 데이터로 돌아갑니다. 이 문서는 실제 데이터로 바꾸기 위해 **필요한 공공데이터·API 목록**과 확보 상태를 관리합니다.
 
 - `raw/` : 받은 원본 파일을 두는 곳. 용량이 큰 파일은 커밋하지 말고, 아래 표에 받는 방법을 적습니다.
-- API 인증키는 절대 커밋하지 않습니다. 각자 `.env` 에 넣습니다 (`.gitignore` 에 이미 들어 있음).
+- API 인증키는 절대 커밋하지 않습니다. 저장소 루트의 `.env` 에 넣습니다 (`.gitignore` 에 이미 들어 있음).
+- 연결 점검: `python data/scripts/check_apis.py` (✅ 연결+데이터 수신, 🔑 연결됨·키 필요, ❌ 연결 불가)
+
+```
+# .env 예시 (값은 각자 발급받은 키)
+DATA_GO_KR_SERVICE_KEY=공공데이터포털_일반_인증키
+SGIS_CONSUMER_KEY=SGIS_서비스ID
+SGIS_CONSUMER_SECRET=SGIS_보안Key
+LAW_OC=법령정보_OC
+```
+
+공공데이터포털 일반 인증키 하나로 활용신청한 모든 API를 씁니다. 새 API를 쓰려면 포털에서 그 API만 활용신청하면 됩니다.
 
 ## 먼저 할 일
 
@@ -18,21 +29,21 @@
 | 용도 | 데이터 | 출처 | 형태 | 확인 상태 | 상태 | 담당 |
 |---|---|---|---|---|---|---|
 | 빈집 수·등급 | 대구 남구 동별 빈집 | data.go.kr 15114199 | 파일 | ⚠️ PRD v0.1에 있던 번호. 검색으로 확인 못함, 포털에서 직접 확인 | 미확보 | |
-| 인구·고령 인구 | SGIS 오픈API | [sgis.kostat.go.kr/developer](https://sgis.kostat.go.kr/developer/html/main.html) | API (인증키) | 확인됨 | 미확보 | |
+| 인구·고령 인구 | SGIS 오픈API | [sgis.kostat.go.kr/developer](https://sgis.kostat.go.kr/developer/html/main.html) | API (인증키) | 🔑 연결 확인 (API 주소가 sgisapi.mods.go.kr로 이전됨). 키 발급 필요 | 키 대기 | |
 | 인구 격자·경계 | SGIS 격자 통계 및 경계 | data.go.kr "SGIS 격자 통계 및 경계" | 파일 (CSV, SHP) | 확인됨. 집계구 경계는 SGIS 자료제공 메뉴에서 따로 신청 | 미확보 | |
 | 주차장 | 전국주차장정보표준데이터 | [data.go.kr 15012896](https://www.data.go.kr/data/15012896/standard.do) | 파일 + API | 확인됨. 위도·경도 포함, 그리드 다운로드는 5만 건 제한 | 미확보 | |
 | 경로당·노인시설 | 대구 남구 노인복지 현황 | data.go.kr "대구광역시 남구 노인복지" 검색 | 파일 + API | 데이터셋 있음, 번호 확인 필요 | 미확보 | |
 | 공원 | 전국도시공원정보표준데이터 | data.go.kr "도시공원" 검색 | 파일 | 검색으로 확인 못함, 포털에서 확인 필요 | 미확보 | |
 | 행정동 경계 | OpenStreetMap (Nominatim) | `scripts/fetch_boundaries.py` | API (키 불필요) | 확인됨. 13개 동 면적 합계 = 남구 면적 17.66km² | ✅ 확보 (`osm/namgu_boundaries.geojson`) | |
-| 도보 거리 | OpenStreetMap 도로망 | Overpass API (OSMnx가 사용) | API (키 불필요) | ⚠️ 이 작업 환경에서 overpass-api.de가 연결을 끊고 미러도 응답 없음. 내 컴퓨터에서는 될 수 있음 | 미확보 | |
+| 도보 거리 | OpenStreetMap 도로망 | Overpass API (OSMnx가 사용), Geofabrik 파일 | API·파일 (키 불필요) | ❌ 이 작업 환경에서는 두 서버 모두 연결을 끊음. 내 컴퓨터에서는 될 수 있음 | 미확보 | |
 
 ## 2순위: 선정 모드·AI 설명에 필요한 데이터
 
 | 용도 | 데이터 | 출처 | 형태 | 확인 상태 | 상태 | 담당 |
 |---|---|---|---|---|---|---|
-| 건물 용도·면적 | 국토교통부 건축HUB 건축물대장정보 서비스 | [data.go.kr 15134735](https://www.data.go.kr/en/data/15134735/openapi.do) | API | 확인됨. 시군구코드·법정동코드 필수, `_type=json` 가능 | 미확보 | |
-| 조례 원문 (RAG) | 국가법령정보 공동활용 OPEN API | open.law.go.kr | API | 있음. 자치법규 조회 방법은 활용가이드에서 확인 | 미확보 | |
-| 민원 (보조 지표) | 대구 민원 통계 | data.go.kr 15092066 | 파일 | ⚠️ PRD v0.1에 있던 번호. 확인 못함 | 미확보 | |
+| 건물 용도·면적·노후도 | 국토교통부 건축HUB 건축물대장정보 서비스 | [data.go.kr 15134735](https://www.data.go.kr/en/data/15134735/openapi.do) | API | ✅ 연결됨. 남구 시군구코드 27200, 대명동 법정동코드 10300 → 표제부 17,588건. 주소·주용도·사용승인일·대지/연면적 수신 | 연결됨 | |
+| 조례 원문 (RAG) | 국가법령정보 공동활용 OPEN API | open.law.go.kr (호출 주소 www.law.go.kr/DRF) | API (OC 필요) | 🔑 연결 확인. open.law.go.kr 가입 후 OC 신청 필요 | 키 대기 | |
+| 민원 (보조 지표) | 대구광역시 부서별 민원처리 통계 | data.go.kr 15092066 (api.odcloud.kr) | API | ✅ 연결됨. 148,667행. 단, 컬럼이 접수년월·처리부서명·취하·해결뿐이라 **위치·내용이 없어 동 단위 지표로는 못 씀**. 구청 부서별 추이 참고용 | 연결됨 | |
 | 개별 빈집 위치·상태 | 남구청 빈집 실태조사 자료 | 남구청 협의 | - | 공개 안 됨 | 미확보 | |
 | 정비 비용·성과 | 2026년 빈집 정비사업 실적 | 남구청 요청 | - | 공개 안 됨 | 미확보 | |
 
