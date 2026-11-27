@@ -114,6 +114,115 @@ python -m pytest -q                              # 테스트
 | AI·백엔드 | `engine/` |
 | UI/UX·프론트 | `web/` |
 
+## GitHub 처음 쓰는 팀원을 위한 안내
+
+### 용어 5개만 알면 됩니다
+
+| 용어 | 뜻 | 비유 |
+|---|---|---|
+| 저장소 (repository) | 프로젝트 파일과 변경 기록 전체를 담은 폴더 | 팀 공유 드라이브 |
+| 브랜치 (branch) | `main` 을 건드리지 않고 따로 작업하는 사본 | 원본을 복사한 작업용 사본 |
+| 커밋 (commit) | 내 컴퓨터에서 변경 내용을 기록으로 남기는 것 | 저장 + 변경 메모 |
+| 푸시 (push) / 풀 (pull) | 내 기록을 GitHub에 올리기 / GitHub의 최신 내용을 내려받기 | 업로드 / 다운로드 |
+| PR (Pull Request) → 머지 (merge) | "내 사본을 `main` 에 합쳐도 될까요?" 하고 검토를 요청 → 검토 후 실제로 합치기 | 결재 요청 → 결재 승인 |
+
+**`main` 은 팀의 공식 완성본입니다.** 누구도 `main` 을 직접 고치지 않고, 항상 브랜치 → PR → 머지 순서로 반영합니다.
+
+### 방법 1. 웹에서만 하기 (설치 없음, 문서·데이터 작업에 추천)
+
+PRD 수정이나 데이터 파일 올리기처럼 코드를 실행할 필요가 없으면 GitHub 웹사이트만으로 충분합니다.
+
+**파일 수정**
+1. 저장소에서 고칠 파일을 열고 오른쪽 위 연필 아이콘(Edit)을 누릅니다.
+2. 내용을 고친 뒤 **Commit changes...** 를 누릅니다.
+3. 창에서 **Create a new branch for this commit and start a pull request** 를 고르고, 브랜치 이름을 적습니다. 예: `docs/prd-v0.3`
+4. **Propose changes** → 다음 화면에서 **Create pull request** 를 누르면 PR이 열립니다.
+
+**파일 올리기** (docx, csv 등)
+1. 올릴 폴더로 들어가 **Add file → Upload files** 를 누릅니다.
+2. 파일을 끌어다 놓고, 위와 같이 **Create a new branch...** 를 골라 PR을 엽니다.
+
+### 방법 2. 내 컴퓨터에서 하기 (코드 작업)
+
+**처음 한 번만**
+1. GitHub 계정을 만들고, 이 저장소의 초대 메일(또는 GitHub 알림)에서 **Accept invitation** 을 누릅니다.
+2. [Git](https://git-scm.com/downloads) 을 설치합니다. 명령어가 부담스러우면 [GitHub Desktop](https://desktop.github.com/) 을 써도 됩니다 (아래 단계와 같은 버튼이 있습니다).
+3. 저장소를 내 컴퓨터로 복사합니다.
+
+```bash
+git clone https://github.com/adamamaa/rezip.git
+```
+
+```bash
+cd rezip
+```
+
+**작업할 때마다 이 순서로**
+
+① `main` 을 최신으로 맞춥니다. 다른 팀원이 합친 내용을 먼저 받아야 충돌이 줄어듭니다.
+
+```bash
+git checkout main
+```
+
+```bash
+git pull
+```
+
+② 작업용 브랜치를 만듭니다. 이름은 `종류/내용` 으로 짓습니다 (`feat/` 기능, `fix/` 수정, `data/` 데이터, `docs/` 문서).
+
+```bash
+git checkout -b feat/osm-distance
+```
+
+③ 파일을 고칩니다. 엔진을 고쳤다면 테스트를 돌립니다.
+
+```bash
+cd engine && python -m pytest -q && cd ..
+```
+
+④ 바뀐 파일을 확인하고 커밋합니다. 메시지는 무엇을 왜 바꿨는지 한 줄로 씁니다.
+
+```bash
+git status
+```
+
+```bash
+git add .
+```
+
+```bash
+git commit -m "도보 거리를 OSMnx 네트워크 거리로 교체"
+```
+
+⑤ GitHub에 올립니다. (브랜치를 처음 올릴 때만 `-u origin 브랜치이름` 을 붙입니다.)
+
+```bash
+git push -u origin feat/osm-distance
+```
+
+⑥ GitHub 저장소 페이지에 노란 줄로 뜨는 **Compare & pull request** 를 누르고, 무엇을 바꿨는지 적어 PR을 엽니다.
+
+⑦ 팀원이 확인하고 **Merge pull request** 를 누르면 끝입니다. 머지된 뒤에는 PR 페이지의 **Delete branch** 로 브랜치를 지우고, 다음 작업은 다시 ① 부터 시작합니다.
+
+### PR 확인하는 사람 (리뷰어)
+
+1. PR 페이지의 **Files changed** 탭에서 바뀐 내용을 봅니다. 줄 옆 **+** 를 누르면 그 줄에 의견을 남길 수 있습니다.
+2. 괜찮으면 **Review changes → Approve**, 고칠 게 있으면 **Request changes** 를 고르고 이유를 적습니다.
+3. 승인 후 **Merge pull request → Confirm merge** 를 누릅니다.
+
+### 자주 막히는 상황
+
+| 상황 | 해결 |
+|---|---|
+| `git push` 가 거절됨 (`rejected`, `fetch first`) | 그사이 다른 사람이 같은 브랜치에 올린 것입니다. `git pull` 후 다시 `git push` 합니다. |
+| PR에 **This branch has conflicts** 가 뜸 | 같은 파일의 같은 부분을 두 사람이 고친 것입니다. PR 페이지의 **Resolve conflicts** 버튼으로 남길 내용을 고르거나, 해당 파일을 고친 사람과 상의합니다. |
+| 실수로 `main` 에서 작업을 시작함 | 커밋 전이라면 `git checkout -b 새브랜치이름` 으로 지금 변경을 그대로 새 브랜치로 옮길 수 있습니다. |
+| 커밋 메시지를 잘못 씀 (아직 push 전) | `git commit --amend -m "새 메시지"` |
+| 비밀번호를 물어봄 | GitHub는 비밀번호 대신 토큰을 씁니다. GitHub Desktop을 쓰거나 [GitHub CLI](https://cli.github.com/) 로 `gh auth login` 하면 간단합니다. |
+
+**올리면 안 되는 것:** API 키나 비밀번호가 든 파일(`.env` 등), 개인정보가 든 원본 데이터, 수백 MB 이상의 큰 파일. 실수로 올렸다면 지우기 전에 팀에 먼저 알려 주세요 (기록에 남기 때문에 따로 처리해야 합니다).
+
 ## 다음 할 일
 
 - [ ] 남구청 확인으로 주력 모드(발굴/선정) 확정 (PRD 22장)
