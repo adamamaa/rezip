@@ -83,3 +83,19 @@ def test_number_guard_catches_invented_numbers():
     payload = build_payload(scn, p, compare(scn, p))
     assert unsupported_numbers("실제 편익은 276이고 단순 합산은 210입니다.", payload) == []
     assert unsupported_numbers("실제 편익은 312로 48% 개선됩니다.", payload) == ["312", "48"]
+
+
+# ---- 대구 남구 실데이터 ----
+from rezip.namgu import build_scenario as namgu_scenario, run_budget  # noqa: E402
+
+
+def test_namgu_population_preserved():
+    scn = namgu_scenario("parking")
+    assert round(sum(c["pop"] for c in scn.extra["cells"])) == 136119
+
+
+@pytest.mark.parametrize("t,budget", [("parking", 12000), ("shelter", 8000)])
+def test_namgu_rezip_beats_baselines(t, budget):
+    a, b, c = run_budget(namgu_scenario(t), budget)
+    assert c["cost"] <= budget and c["actual"] >= a["actual"] and c["actual"] >= b["actual"]
+    assert c["newly"] > a["newly"]

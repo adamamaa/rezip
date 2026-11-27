@@ -6,6 +6,7 @@
   python -m rezip grid --weights shelter=1.5,parking=0.8
   python -m rezip grid --llm              # Claude로 근거 설명 생성 (숫자 검증 포함)
   python -m rezip export-web              # 웹 데모용 web/data.js 생성
+  python -m rezip namgu-export            # 대구 남구 실데이터 MVP용 web/namgu_data.js 생성
 """
 from __future__ import annotations
 
@@ -84,10 +85,15 @@ def main():
         p.add_argument("--consent-only", action="store_true", help="선정 모드: 동의 빈집만")
         p.add_argument("--maintenance", type=float, default=0.0, help="유지비 반영 계수 λ")
         p.add_argument("--llm", action="store_true", help="Claude로 근거 설명 생성")
+    sub.add_parser("namgu-export", help="대구 남구 실데이터 MVP용 web/namgu_data.js 생성")
     w = sub.add_parser("export-web")
     w.add_argument("--out", default=str(Path(__file__).resolve().parent.parent.parent / "web" / "data.js"))
     a = ap.parse_args()
 
+    if a.cmd == "namgu-export":
+        from .namgu import export_web as namgu_export
+        namgu_export(Path(__file__).resolve().parent.parent.parent / "web" / "namgu_data.js")
+        return
     if a.cmd == "export-web":
         export_web(Path(a.out))
         return
