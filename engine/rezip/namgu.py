@@ -9,7 +9,8 @@
 가정
   - 수요: 주차장 = 총인구, 쉼터·소공원 = 65세 이상 인구. 집계구 인구를 그 안의 100m 격자에 고르게 나눈다.
   - 거리: 직선 거리. OSM 도로망이 연결되면 도보 네트워크 거리로 바꾼다.
-  - 후보지: 사람이 사는 격자(인구 > 0). 결과는 "이 구역의 빈집 소유자를 먼저 접촉"하는 우선순위로 쓴다.
+  - 후보지: 빈집이 있을 법한 격자. 동별 실제 빈집 수를 SGIS 집계구 단독주택 분포대로 나눈 '추정 빈집'이
+    0.3호 이상인 곳만 후보로 둔다. 결과는 "이 구역의 빈집 소유자를 먼저 접촉"하는 우선순위로 쓴다.
 
   python -m rezip namgu-export     # web/namgu_data.js 생성 (예산별 결과 미리 계산)
 """
@@ -26,6 +27,7 @@ from .optimize import Result, _result, solve_coverage, solve_naive
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data"
 CELL_M = 100
+VAC_MIN = 0.3  # 추정 빈집이 이보다 적은 구역은 후보에서 뺀다 (빈집이 있을 법한 곳만)
 TYPES = {  # 실데이터로 공급을 알 수 있는 유형만 사용. target = 수요 인구
     "parking": {"label": "주차장", "radius": 300, "cost": 2700, "target": "pop", "target_label": "주민"},
     "shelter": {"label": "쉼터·소공원", "radius": 500, "cost": 1700, "target": "pop65", "target_label": "65세 이상 주민"},
@@ -105,10 +107,13 @@ def load():
         y += CELL_M
     # 집계구 인구를 격자에 나눠 담는다 (격자 중심이 하나도 없는 작은 집계구는 가장 가까운 격자에)
     oa = json.loads((DATA / "sgis" / "namgu_oa.geojson").read_text(encoding="utf-8"))["features"]
+    housing = {r["oa_cd"]: r for r in csv.DictReader((DATA / "sgis" / "namgu_oa_housing.csv").open(encoding="utf-8"))}
     for c in cells:
-        c["pop"] = c["pop65"] = 0.0
+        c["pop"] = c["pop65"] = c["det"] = 0.0
     for f in oa:
         pop, pop65 = f["properties"]["pop"] or 0, f["properties"]["pop65"] or 0
+        h = housing.get(f["properties"]["oa_cd"], {})
+        det = float(h["단독주택수"]) if h.get("단독주택수") else (1.0 if h else 0.0)  # SGIS가 가린 작은 값은 1로
         polys = to_m(f["geometry"])
         inside = [c for c in cells if any(_inside(c["x"], c["y"], p) for p in polys)]
         if not inside:
@@ -118,6 +123,14 @@ def load():
         for c in inside:
             c["pop"] += pop / len(inside)
             c["pop65"] += pop65 / len(inside)
+            c["det"] += det / len(inside)
+    # 구역별 추정 빈집 = 동 빈집 수 × (구역 단독주택 / 동 단독주택). 빈집은 대부분 단독주택이라는 가정
+    det_by_dong: dict[str, float] = {}
+    for c in cells:
+        det_by_dong[c["dong"]] = det_by_dong.get(c["dong"], 0) + c["det"]
+    for c in cells:
+        tot = det_by_dong.get(c["dong"]) or 1
+        c["vac"] = int(vacant[c["dong"]]["소계"]) * c["det"] / tot
     return proj, dongs, dong_m, vacant, supply, cells
 
 
@@ -154,7 +167,7 @@ def build_scenario(t: str):
 
     cands, opts = {}, []
     for i, c in enumerate(cells):
-        if c["pop"] < 1:  # 사람이 살지 않는 곳(산지 등)은 후보에서 뺀다
+        if c["pop"] < 1 or c["vac"] < VAC_MIN:  # 사람이 없거나 단독주택(빈집)이 거의 없는 구역은 후보에서 뺀다
             continue
         cid = f"c{i}"
         cands[cid] = Candidate(cid, label=f"{c['dong']} 구역", consent=True, x=c["x"], y=c["y"])
@@ -224,7 +237,7 @@ def run_budget(scn: Scenario, budget: int):
         picks = []
         for o in r.picks:
             c = cells[int(o.candidate[1:])]
-            picks.append({"dong": c["dong"], "cost": o.cost, "solo": round(standalone(scn, o, p)),
+            picks.append({"dong": c["dong"], "cost": o.cost, "solo": round(standalone(scn, o, p)), "vac": round(c["vac"], 1),
                           "lonlat": [round(v, 6) for v in proj.inv(c["x"], c["y"])]})
         covered = set().union(*[o.covers for o in r.picks]) if r.picks else set()
         gap = scn.extra["gap"]  # 지금 도보권 밖에 살던 사람만 '새로 걸어갈 수 있게 된 인구'로 센다
@@ -254,11 +267,11 @@ def export_web(path: Path):
         "dongTable": dong_table(scns),
         "supply": {t: [{"name": s["name"], "lonlat": [s["lon"], s["lat"]]} for s in v] for t, v in any_scn.extra["supply"].items()},
         "cells": [{"lonlat": [round(v, 6) for v in proj.inv(c["x"], c["y"])], "dong": c["dong"], "pop": round(c["pop"], 1),
-                   "pop65": round(c["pop65"], 1), "g": {t: scns[t].extra["gap"][i]["g"] for t in TYPES}} for i, c in enumerate(cells)],
+                   "pop65": round(c["pop65"], 1), "vac": round(c["vac"], 2), "cand": c["pop"] >= 1 and c["vac"] >= VAC_MIN, "g": {t: scns[t].extra["gap"][i]["g"] for t in TYPES}} for i, c in enumerate(cells)],
         "runs": runs,
         "sources": ["행정동 경계 © OpenStreetMap contributors (ODbL)", "남구 동별 빈집 현황 (data.go.kr 15114199, 2025.6.1)",
                     "전국주차장정보표준데이터 (data.go.kr 15012896)", "전국도시공원정보표준데이터 (data.go.kr)",
-                    "집계구·행정동 인구 (통계지리정보서비스 SGIS, 2024)"],
+                    "집계구·행정동 인구, 집계구 단독주택 수 (통계지리정보서비스 SGIS, 2024)"],
     }
     path.write_text("// python -m rezip namgu-export 으로 생성됨. 직접 수정하지 마세요.\nwindow.NAMGU = "
                     + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8")

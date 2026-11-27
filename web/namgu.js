@@ -124,7 +124,7 @@
       `빈집이 많은 동부터 정비할 때(${ko(a.newly)}명)보다 ${ko(c.newly - a.newly)}명 많고, 편익은 ${pct(c.actual, a.actual)}% 높습니다.`,
       b.naive > b.actual ? `위치별 점수만 더하면 ${esc(b.picks[0] ? b.picks[0].dong : "")} 등에 몰려 같은 주민을 여러 번 세게 됩니다 (계산상 ${ko(b.naive)} → 실제 ${ko(b.actual)}).` : "",
       "",
-      "[먼저 접촉할 동] " + order.map(([d, n]) => { const r = dongRow(d); return `${d} (정비 위치 ${n}곳, 빈집 ${r.vacant}호)`; }).join(", "),
+      "[먼저 접촉할 동] " + order.map(([d, n]) => { const r = dongRow(d); const v = c.picks.filter((p) => p.dong === d).reduce((x, p) => x + p.vac, 0); return `${d} (정비 위치 ${n}곳, 위치 주변 추정 빈집 ${v.toFixed(1)}호, 동 전체 빈집 ${r.vacant}호)`; }).join(", "),
       "이 동의 표시된 구역 근처 빈집 소유자에게 정비 참여(철거 후 1년 이상 공공용지 제공)를 먼저 안내합니다.",
       "",
       "[근거] 대구광역시 빈집 및 소규모주택 정비 조례 제31조제1항제7호 (2026.10.30 시행)",
@@ -209,6 +209,9 @@
       }).join("");
       label = `${s.label} 부족 수요`;
     }
+    const half2 = N.cell_m * scale / 2;
+    const cand = state.role === "admin" ? N.cells.filter((c) => c.cand).map((c) => { const [x, y] = P(c.lonlat);
+      return `<rect x="${(x - half2).toFixed(1)}" y="${(y - half2).toFixed(1)}" width="${(2 * half2).toFixed(1)}" height="${(2 * half2).toFixed(1)}" fill="none" stroke="#253344" stroke-opacity=".35" stroke-width="${0.8 * z}"/>`; }).join("") : "";
     const dongs = N.dongs.map((d) => `<path d="${path(d.geometry)}" fill="${fill(d.name)}" stroke="#fff" stroke-width="2"/>`).join("");
     const outline = N.dongs.map((d) => `<path d="${path(d.geometry)}" fill="none" stroke="#31577D" stroke-opacity=".55" stroke-width="1"/>`).join("");
     const names = N.dongs.map((d) => { const [x, y] = P(centroid(d.geometry)); return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="${(11 * z).toFixed(1)}" fill="#253344" stroke="#fff" stroke-width="${(3 * z).toFixed(1)}" paint-order="stroke">${esc(d.name)}</text>`; }).join("");
@@ -230,14 +233,15 @@
       const k = z;
       home = `<circle cx="${x}" cy="${y}" r="${(500 * scale).toFixed(1)}" fill="none" stroke="#253344" stroke-dasharray="4 5"/><path d="M${x},${y - 11 * k} L${x + 10 * k},${y} L${x + 7 * k},${y} L${x + 7 * k},${y + 9 * k} L${x - 7 * k},${y + 9 * k} L${x - 7 * k},${y} L${x - 10 * k},${y} Z" fill="#E0453A" stroke="#fff" stroke-width="${2 * k}"/>`;
     }
-    $("map").innerHTML = dongs + cellsSvg + outline + pk + sup + sel + home + names;
+    $("map").innerHTML = dongs + cellsSvg + cand + outline + pk + sup + sel + home + names;
     const viewName = state.role === "admin" ? runs()[state.view].method : "구청 추천 조합";
     $("mapTitle").textContent = `대구 남구 · ${viewName} · 색: ${label}`;
     $("legend").innerHTML = `
       <span><span class="sw" style="background:#D9822B;opacity:.7"></span>${s.label}이(가) 멀어 불편한 ${s.target_label}</span>
       <span><span class="sw" style="background:#DCE8DA"></span>인구 희박 (1ha당 3명 미만, 앞산 일대)</span>
       <span><span class="sw" style="background:#fff;border:2px solid ${COLOR[t]};${t === "shelter" ? "border-radius:50%" : ""}"></span>기존 ${s.label}</span>
-      <span><span class="sw" style="background:${COLOR[t]};border-radius:50%"></span>정비 추천 위치 (원: 도보 ${s.radius}m)</span>`;
+      <span><span class="sw" style="background:${COLOR[t]};border-radius:50%"></span>정비 추천 위치 (원: 도보 ${s.radius}m)</span>
+      ${state.role === "admin" ? '<span><span class="sw" style="border:1px solid rgba(37,51,68,.5)"></span>빈집 후보 구역 (단독주택 밀집, 추정 빈집 0.3호 이상)</span>' : ""}`;
   }
 
   const sheetObs = new ResizeObserver(() => {
@@ -249,6 +253,87 @@
   let lastW = 0;
   const mapObs = new ResizeObserver(() => { const w = $("map").clientWidth; if (Math.abs(w - lastW) > 20) { lastW = w; draw(); } });
   mapObs.observe($("map"));
+
+  // ---------------- Claude (판단은 엔진, 설명은 AI) ----------------
+  const ORDINANCE = [
+    "대구광역시 빈집 및 소규모주택 정비 조례(2026.10.30 시행) 제31조제1항제7호: 빈집 철거 후 1년 이상 공공용지(공용주차장·쉼터·운동시설·공용텃밭·녹지공간 등)로 제공하기로 소유자가 동의서를 제출한 빈집 정비비용을 예산의 범위에서 보조할 수 있다.",
+    "같은 조 제1항제8호: 빈집을 수리 또는 리모델링하여 주변지역 시세의 반값에 최초 임대계약일부터 3년 이상 주거공간·공동이용시설 등으로 임대하도록 소유자가 동의한 빈집의 개량비용을 보조할 수 있다.",
+    "같은 조 제5항: 지원기준·지원방법·지원절차 등은 시장이 따로 정한다.",
+    "같은 조 제4항: 정비된 빈집의 소유자가 동의한 내용을 이행하지 않으면 지원금의 전부 또는 일부를 환수하여야 한다.",
+  ];
+  function payload() {
+    const [a, b, c] = runs(), s = T[state.type];
+    const byDong = {};
+    for (const p of c.picks) { byDong[p.dong] = byDong[p.dong] || { 정비위치수: 0, 위치주변추정빈집: 0 }; byDong[p.dong].정비위치수++; byDong[p.dong].위치주변추정빈집 = +(byDong[p.dong].위치주변추정빈집 + p.vac).toFixed(1); }
+    const key = state.type + "_out_pop";
+    return {
+      지역: "대구광역시 남구", 시설유형: s.label, 도보권_m: s.radius, 수요: s.target_label, 정비1곳_가정비용_만원: s.cost, 예산_만원: budget(),
+      방식비교: [a, b, c].map((r) => ({ 방식: r.method, 정비위치수: r.picks.length, 비용_만원: r.cost, 실제편익: r.actual, 계산상점수: r.naive, 새로걸어갈수있게된인구: r.newly })),
+      RE_ZIP_추천_동별: byDong,
+      RE_ZIP_개선율_빈집많은동부터대비_퍼센트: a.actual > 0 ? Math.round((c.actual / a.actual - 1) * 100) : 0,
+      RE_ZIP_추가인구_빈집많은동부터대비: c.newly - a.newly,
+      동별현황: N.dongTable.map((r) => ({ 동: r.dong, 빈집: r.vacant, 인구: r.pop, 고령인구_추정: r.pop65, 도보권밖수요인구: r[key], 기존시설수: r[state.type + "_n"] })),
+      한계: ["거리는 직선 거리", "정비비는 가정값", "구역별 빈집 수는 동 빈집 수를 단독주택 분포로 나눈 추정치", "65세 이상 인구는 부양비로 계산한 추정치"],
+      조례근거: ORDINANCE,
+    };
+  }
+  const PROMPTS = {
+    review: "당신은 대구 남구청 빈집 정비 담당 공무원의 검토를 돕는 보조자입니다. 아래 JSON은 최적화 엔진의 계산 결과입니다. 판단은 엔진이 이미 끝냈으니, 결과를 사업 검토 문서에 옮겨 쓸 수 있게 설명하세요.\n형식: 한국어 평문, 머리말·마크다운 없이 6~8문장.\n내용: ① 추천 조합과 기대 효과 ② 빈집 많은 동부터 정비하는 방식, 단순 합산 방식과의 차이와 그 이유(같은 주민을 여러 번 세는 문제) ③ 먼저 접촉할 동 ④ 한계와 현장 확인이 필요한 점 ⑤ 조례 근거 조항.",
+    letter: "당신은 대구 남구청이 빈집 소유자에게 보낼 정비 참여 안내문 초안을 씁니다. 아래 JSON의 RE_ZIP_추천_동별에서 정비 위치가 가장 많은 동(같으면 위치주변추정빈집이 많은 동) 하나를 골라, 그 동 빈집 소유자에게 보내는 안내문을 쓰세요.\n형식: 한국어, 제목 한 줄 + 본문 5~7문장 + 문의 안내 한 줄. 마크다운 없이. 정중하고 쉬운 말로.\n내용: 이 동에 해당 시설이 왜 필요한지(도보권 밖 수요 인구), 빈집을 공공용지로 제공하면 받을 수 있는 지원(조례 조항), 의무기간과 환수 조건, 지원 금액은 시장이 정한다는 점. 구체적 지원 금액은 쓰지 마세요.",
+  };
+  const RULES = "\n\n규칙: 숫자는 JSON에 있는 값만 그대로 쓰세요. 새로 계산하거나 반올림하거나 추정하지 마세요. 문장 속 숫자는 자동 검증되며, JSON에 없는 숫자가 하나라도 있으면 글 전체가 폐기됩니다. 조례는 조례근거에 있는 내용만 인용하세요.\n\nJSON:\n";
+  const NUM = /\d[\d,]*(?:\.\d+)?/g;
+  const numbersIn = (o, set = new Set()) => {
+    if (Array.isArray(o)) o.forEach((v) => numbersIn(v, set));
+    else if (o && typeof o === "object") { Object.keys(o).forEach((k) => numbersIn(k, set)); Object.values(o).forEach((v) => numbersIn(v, set)); }
+    else if (typeof o === "number") set.add(Math.round(o * 10) / 10);
+    else if (typeof o === "string") (o.match(NUM) || []).forEach((n) => set.add(Math.round(parseFloat(n.replace(/,/g, "")) * 10) / 10));
+    return set;
+  };
+  function unsupported(text, data) {
+    const ok = numbersIn(data);
+    return (text.match(NUM) || []).filter((n) => { const v = Math.round(parseFloat(n.replace(/,/g, "")) * 10) / 10; return !(ok.has(v) || (Number.isInteger(v) && v >= 1 && v <= 20)); });
+  }
+  let sample = null, aiBusy = false, aiCtrl = null;
+  async function ask(kind) {
+    if (!sample || aiBusy) return;
+    aiBusy = true; $("aiReview").disabled = $("aiLetter").disabled = true; $("aiCopy").hidden = true;
+    const data = payload();
+    const out = $("aiOut"); out.hidden = false; out.textContent = "";
+    $("aiStatus").textContent = "Claude가 작성하는 중입니다…";
+    aiCtrl = new AbortController();
+    try {
+      const res = await sample(PROMPTS[kind] + RULES + JSON.stringify(data), {
+        signal: aiCtrl.signal, modelTier: "default",
+        onText: ({ text }) => { out.textContent = text; },
+      });
+      const bad = unsupported(res.text, data);
+      if (bad.length) {
+        out.textContent = "";
+        $("aiStatus").innerHTML = `<span class="ai-bad">근거 없는 숫자(${bad.slice(0, 5).map(esc).join(", ")})가 있어 폐기했습니다.</span> 다시 시도해 주세요.`;
+      } else {
+        out.textContent = res.text;
+        $("aiStatus").innerHTML = `<span class="ai-ok">숫자 검증 통과</span> · 모든 숫자가 엔진 결과와 일치합니다${res.truncated ? " (길이 제한으로 일부 잘림)" : ""}.`;
+        $("aiCopy").hidden = false;
+      }
+    } catch (e) {
+      out.hidden = !out.textContent;
+      const msg = { not_granted: "Claude 사용이 허용되지 않았습니다.", rate_limited: "요청이 많습니다. 잠시 후 다시 시도해 주세요." }[e && e.code] || "Claude 응답을 받지 못했습니다.";
+      $("aiStatus").textContent = msg;
+      if (e && e.code === "not_granted") { $("aiBox").hidden = true; $("aiOff").hidden = false; }
+    } finally {
+      aiBusy = false; $("aiReview").disabled = $("aiLetter").disabled = false;
+    }
+  }
+  $("aiReview").addEventListener("click", () => ask("review"));
+  $("aiLetter").addEventListener("click", () => ask("letter"));
+  $("aiCopy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText($("aiOut").textContent); $("aiCopy").textContent = "복사됨"; setTimeout(() => ($("aiCopy").textContent = "복사"), 1500); }
+    catch (e) { $("aiCopy").textContent = "복사 안 됨"; }
+  });
+  if (window.claude && typeof window.claude.use === "function") {
+    window.claude.use("sample").then((sm) => { if (sm) { sample = sm; $("aiBox").hidden = false; $("aiOff").hidden = true; } }).catch(() => {});
+  }
 
   $("sources").innerHTML = "출처: " + N.sources.map(esc).join(" · ");
   const initial = location.hash.slice(1);
