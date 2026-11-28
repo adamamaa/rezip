@@ -53,8 +53,8 @@
   <div class="c-side">
     <section class="card m5" id="report" aria-live="polite"></section>
     <section class="card m6" id="support"></section>
-    <section class="card m7">
-      <h2>AI 설명 <span class="hint" style="font-weight:400">계산 결과와 조례 원문만 근거로 씁니다</span></h2>
+    <details class="card card-more m7">
+      <summary><h2>AI 설명 · 안내문 초안</h2></summary>
       <div id="aiBox" hidden>
         <div class="ai-actions"><button class="btn primary" id="aiExplain" type="button">AI 활용 설명</button><button class="btn primary" id="aiLetter" type="button">소유자 안내문 초안</button></div>
         <div id="aiStatus" class="hint" role="status" style="margin-top:8px"></div>
@@ -62,7 +62,7 @@
         <button class="btn sm" id="aiCopy" hidden style="margin-top:8px" type="button">복사</button>
       </div>
       <p class="hint" id="aiOff" style="margin:0">AI 설명은 배포 서버에 AI 키가 설정되어 있으면 나타납니다. 조례 질문은 오른쪽 아래 버튼을 쓰세요.</p>
-    </section>
+    </details>
   </div>
 </main>
 <footer id="sources"></footer>

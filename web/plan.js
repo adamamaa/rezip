@@ -118,7 +118,7 @@
     const t = state.type, s = T[t], bs = N.budgets[t], b = budget();
     [...$("type").children].forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.v === t)));
     $("type").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.v === t));
-    $("typeHint").textContent = `이용권 직선 ${s.radius}m · 수요: ${s.target_label} · 1곳 정비비 ${ko(s.cost)}만원(가정)`;
+    $("typeHint").textContent = `직선 ${s.radius}m · ${s.target_label} · 1곳 ${ko(s.cost)}만원(가정)`;
     const r = $("budget"); r.max = bs.length - 1; r.value = state.bi[t];
     r.style.setProperty("--p", (state.bi[t] / (bs.length - 1) * 100) + "%");
     r.setAttribute("aria-valuetext", ko(b) + "만원");
@@ -143,7 +143,7 @@
       return `<button type="button" class="mcard${on ? " on" : ""}" data-i="${m.i}" role="radio" aria-checked="${on}" tabindex="${on ? 0 : -1}">
         <span class="mh"><span class="mn">${m.name}</span><span class="mv">${ko(r.newly)}명</span></span>
         <span class="mbar"><i style="width:${(r.newly / max * 100).toFixed(1)}%;${m.i === 2 ? "" : "background:#8FA3B8"}"></i></span>
-        <span class="md">${m.i === 2 || diff < 0 ? detail : "RE:ZIP과 같음"} · ${r.picks.length}곳 ${ko(r.cost)}만원</span></button>`;
+        ${on ? `<span class="md">${m.i === 2 || diff < 0 ? detail : "RE:ZIP과 같음"} · ${r.picks.length}곳 ${ko(r.cost)}만원</span>` : ""}</button>`;
     }).join("");
     $("methods").setAttribute("aria-label", `방식 (${s.label}, 예산 ${ko(budget())}만원)`);
   }
@@ -378,13 +378,13 @@
         <span class="hint">정비 전</span><span class="track"><i style="width:100%;background:#F1C9A3"></i></span><span class="num">${ko(b)}명</span>
         <span class="hint">정비 후</span><span class="track"><i style="width:${(a / max * 100).toFixed(1)}%;background:${C.out}"></i></span><span class="num"><b>${ko(a)}명</b></span>
       </div>
-      <p class="hint" style="margin:6px 0 0">${pb ? `<span class="pill">추천 정비 ${pb.n}곳</span> 이 동 후보구역 주변 추정 빈집 ${pb.vac.toFixed(1)}호 · ` : "이번 조합에는 이 동의 정비 위치가 없습니다 · "}${esc(METHODS.find((m) => m.i === state.view).short)}, 예산 ${ko(budget())}만원 기준</p>
-      <div class="grid4">
+      <p class="hint" style="margin:6px 0 0">${pb ? `<span class="pill">추천 정비 ${pb.n}곳</span>` : "이번 조합에는 이 동의 정비 위치가 없습니다"}</p>
+      <details class="more"><summary>동 정보 더 보기</summary><div class="grid4">
         <div class="kpi"><div class="k">빈집 (2025.6)</div><div class="v">${r.vacant}호</div><div class="gbar" style="margin-left:0;width:100%" title="1등급 ${r.g1} · 2등급 ${r.g2} · 3등급 ${r.g3}"><i style="width:${(r.g1 / r.vacant * 100).toFixed(0)}%;background:#7FB685"></i><i style="width:${(r.g2 / r.vacant * 100).toFixed(0)}%;background:#E3B04B"></i><i style="width:${(r.g3 / r.vacant * 100).toFixed(0)}%;background:#C8553D"></i></div><div class="hint">등급 1·2·3: ${r.g1}·${r.g2}·${r.g3}</div></div>
         <div class="kpi"><div class="k">인구 (2024)</div><div class="v">${ko(r.pop)}명</div><div class="hint">평균 연령 ${r.avg_age}세</div></div>
         <div class="kpi"><div class="k">65세 이상 (추정)</div><div class="v">${ko(r.pop65)}명</div><div class="hint">${Math.round(r.pop65 / r.pop * 100)}%</div></div>
         <div class="kpi"><div class="k">기존 ${esc(s.label)}</div><div class="v">${r[t + "_n"]}곳</div></div>
-      </div>
+      </div></details>
       <select class="dongsel" id="dongSel" aria-label="다른 동 보기">${order.map((x) => `<option ${x.dong === d ? "selected" : ""}>${esc(x.dong)}</option>`).join("")}</select>`;
     $("dongSel").addEventListener("change", (e) => pickDong(e.target.value));
   }
@@ -393,7 +393,7 @@
   function renderContacts() {
     const s = T[state.type], pb = picksByDong();
     const order = Object.entries(pb).sort((a, b) => b[1].n - a[1].n || b[1].vac - a[1].vac);
-    $("contacts").innerHTML = order.length ? order.map(([d, v]) => `<li><button type="button" data-d="${esc(d)}"><b>${esc(d)}</b><span class="hint">후보구역 ${v.n}곳 · 주변 추정 빈집 ${v.vac.toFixed(1)}호 · 동 전체 빈집 ${dongRow(d).vacant}호</span></button></li>`).join("")
+    $("contacts").innerHTML = order.length ? order.map(([d, v]) => `<li><button type="button" data-d="${esc(d)}"><b>${esc(d)}</b><span class="hint">후보구역 ${v.n}곳 · 동 빈집 ${dongRow(d).vacant}호</span></button></li>`).join("")
       : `<li class="hint">이 예산으로는 정비 위치가 없습니다.</li>`;
     $("contacts").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => pickDong(b.dataset.d)));
     $("contactNote").innerHTML = `후보구역은 실제 빈집 위치가 아니라 <b>빈집이 있으면 정비 효과가 큰 구역</b>입니다. 현장에서 빈집과 소유자를 확인한 뒤 ${esc(s.label)} 등 공공용지 제공을 안내합니다.<br>

@@ -70,12 +70,12 @@
     $("report").innerHTML = `<div class="report-head"><h2>${esc(d)} 리포트</h2><span class="rank">${esc(T[t].label)} 먼 ${esc(T[t].target_label)} 13개 동 중 ${rank}위</span></div>
       <h3>수요 인구 중 시설이 직선 반경 안인 비율 <span class="hint" style="font-weight:400">세로선: 남구 평균</span></h3>
       <div class="cmp" style="grid-template-columns:80px minmax(0,1fr) 64px">${rows}</div>
-      <div class="grid2" style="margin-top:12px">
+      <details class="more"><summary>우리 동 정보 더 보기</summary><div class="grid2" style="margin-top:8px">
         <div class="kpi"><div class="k">인구 (2024)</div><div class="v">${ko(r.pop)}<small>명</small></div></div>
         <div class="kpi"><div class="k">65세 이상 (추정)</div><div class="v">${ko(r.pop65)}<small>명</small></div></div>
         <div class="kpi"><div class="k">기존 주차장 · 공원</div><div class="v">${r.parking_n}<small>곳</small> · ${r.shelter_n}<small>곳</small></div></div>
         <div class="kpi"><div class="k">빈집 (2025.6)</div><div class="v">${r.vacant}<small>호</small></div>${M.grades(r)}</div>
-      </div>`;
+      </div></details>`;
   }
 
   function draw() {
