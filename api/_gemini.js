@@ -24,16 +24,24 @@ function readBody(req) {
 }
 
 // 성공: { text, truncated } · 실패: throw { status, code, message }
-async function generate({ key, system, contents, maxOutputTokens = 2048, temperature = 0.3 }) {
+async function generate({ key, system, contents, maxOutputTokens = 8192, temperature = 0.3 }) {
   const model = process.env.GEMINI_MODEL || "gemini-3.5-flash";
-  const body = { contents, generationConfig: { maxOutputTokens, temperature } };
-  if (system) body.systemInstruction = { parts: [{ text: system }] };
-  let r, j;
-  try {
-    r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+  // 생각(thinking)하는 모델은 생각에 쓴 토큰도 출력 한도에서 빠진다. 한도를 넉넉히 두고 생각은 짧게 시킨다.
+  // 모델이 thinkingConfig를 모르면(400) 그 설정만 빼고 한 번 더 보낸다.
+  const call = async (thinking) => {
+    const body = { contents, generationConfig: { maxOutputTokens, temperature } };
+    if (thinking) body.generationConfig.thinkingConfig = thinking;
+    if (system) body.systemInstruction = { parts: [{ text: system }] };
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body),
     });
-    j = await r.json().catch(() => ({}));
+    return { r, j: await r.json().catch(() => ({})) };
+  };
+  let r, j;
+  try {
+    ({ r, j } = await call({ thinkingLevel: "low" }));
+    if (r.status === 400) ({ r, j } = await call({ thinkingBudget: 512 }));
+    if (r.status === 400) ({ r, j } = await call(null));
   } catch (e) {
     console.error("Gemini request failed", e && e.message);
     throw { status: 502, code: "server", message: "AI 서버에 연결하지 못했습니다" };
@@ -45,7 +53,7 @@ async function generate({ key, system, contents, maxOutputTokens = 2048, tempera
   }
   if (j.promptFeedback && j.promptFeedback.blockReason) throw { status: 422, code: "server", message: "AI가 응답을 거절했습니다" };
   const cand = (j.candidates || [])[0] || {};
-  const text = ((cand.content && cand.content.parts) || []).map((p) => p.text || "").join("").trim();
+  const text = ((cand.content && cand.content.parts) || []).filter((p) => !p.thought).map((p) => p.text || "").join("").trim();
   if (!text) throw { status: 502, code: "server", message: "AI 응답이 비어 있습니다" };
   return { text, truncated: cand.finishReason === "MAX_TOKENS" };
 }

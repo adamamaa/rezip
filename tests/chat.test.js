@@ -119,3 +119,16 @@ test("explain: 공용 모듈로 바꾼 뒤에도 같은 동작", async () => {
   assert.match(calls[0].body.contents[0].parts[0].text, /5599/);
   assert.strictEqual((await call(explain, { body: { kind: "chat", payload: {} } })).status, 400);
 });
+
+test("gemini: 생각 설정을 모르는 모델(400)이면 설정을 바꿔 다시 보낸다", async () => {
+  process.env.GEMINI_API_KEY = "test-key";
+  const sent = [];
+  global.fetch = async (url, init) => {
+    const b = JSON.parse(init.body); sent.push(b.generationConfig.thinkingConfig || null);
+    if (b.generationConfig.thinkingConfig) return { ok: false, status: 400, json: async () => ({ error: { message: "Unknown field" } }) };
+    return { ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ text: "생각", thought: true }, { text: "동의한 내용을 지키지 않으면 돌려줘야 합니다." }] }, finishReason: "STOP" }] }) };
+  };
+  const r = await call(chat, { body: { question: "지원금을 돌려줘야 하는 경우는?" } });
+  assert.strictEqual(r.status, 200); assert.strictEqual(r.body.answer, "동의한 내용을 지키지 않으면 돌려줘야 합니다.");
+  assert.deepStrictEqual(sent, [{ thinkingLevel: "low" }, { thinkingBudget: 512 }, null]);
+});

@@ -47,7 +47,7 @@ module.exports = async function handler(req, res) {
     { role: "user", parts: [{ text: `[조항]\n${context}\n\n[질문]\n${question}` }] },
   ];
   try {
-    const out = await generate({ key, system: P.chat, contents, maxOutputTokens: 1024, temperature: 0.2 });
+    const out = await generate({ key, system: P.chat, contents, maxOutputTokens: 4096, temperature: 0.2 });
     const bad = check(out.text, [context, question]);
     if (bad.length) return res.status(200).json({ answer: null, articles, by: "Gemini", dropped: bad, reason: "unsupported_numbers" });
     return res.status(200).json({ answer: out.text, articles, by: "Gemini", truncated: out.truncated });
