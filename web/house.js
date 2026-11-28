@@ -19,7 +19,9 @@
   function evaluate(ll) {
     const out = {};
     for (const t of USES) {
-      const s = T[t], r = s.radius, dem = s.target, planned = N.runs[t][DEFAULT_BUDGET[t]][2].picks;
+      const s = T[t], r = s.radius, dem = s.target;
+      // 이 자리가 바로 구 전체 추천 위치라면 그 위치는 겹침 계산에서 뺀다 (자기 자신과 겹치는 것으로 세지 않도록)
+      const planned = N.runs[t][DEFAULT_BUDGET[t]][2].picks.filter((p) => distM(p.lonlat, ll) > 60);
       let newly = 0, overlap = 0;
       for (const c of N.cells) {
         if (distM(c.lonlat, ll) > r || !M.isOut(c, t)) continue;          // 지금 이용권 밖인 격자만
@@ -63,11 +65,11 @@
         <div class="hero-kpis">${USES.map((t) => `<div class="kpi"><div class="k">${T[t].label}로 바꾸면</div><div class="v">${ko(R.uses[t].net)}<small>명</small></div></div>`).join("")}</div>`;
       return;
     }
-    h.innerHTML = `<div><div class="eyebrow">${esc(R.dong)} · 이 빈집을 <b>${esc(s.label)}</b>(으)로 바꾸면 ${state.use === best.t ? '<span class="pill">추천</span>' : `<span class="pill gray">추천은 ${esc(T[best.t].label)}</span>`}</div>
+    h.innerHTML = `<div><div class="eyebrow">${esc(R.dong)} · 이 빈집을 <b>${esc(s.label)}</b>(으)로 바꾸면 ${state.use === best.t ? '<span class="pill">추천</span>' : `<span class="pill gray">추천은 ${esc(T[best.t].label)}</span>`} ${window.RezipInfo ? RezipInfo.button("house") : ""}</div>
       <div class="bignum">${ko(u.net)}<small>명</small></div>
       <p class="hero-line">지금은 직선 ${s.radius}m 안에 ${esc(s.label)}이(가) 없는 ${esc(s.target_label)}이 새로 이용할 수 있게 됩니다.${u.overlap > 0 ? ` <span class="hint">구 전체 추천 위치(RE:ZIP)와 겹치는 ${ko(u.overlap)}명은 뺀 값</span>` : ""}</p></div>
       <div class="hero-kpis">
-        <div class="kpi"><div class="k">예상 정비비 (가정)</div><div class="v">${ko(s.cost)}<small>만원</small></div></div>
+        <div class="kpi"><div class="k">예상 정비비 (가정) ${window.RezipInfo ? RezipInfo.button("cost", "정비비 기준 보기") : ""}</div><div class="v">${ko(s.cost)}<small>만원</small></div></div>
         <div class="kpi"><div class="k">가장 가까운 기존 ${esc(s.label)}</div><div class="v">${u.near ? m10(u.near.d) : "없음"}</div></div>
       </div>`;
   }

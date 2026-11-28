@@ -10,6 +10,9 @@
   .st { border-radius:10px; padding:12px 14px; border:1px solid var(--line); }
   .st .k { font-size:13px; color:var(--muted); display:flex; align-items:center; gap:6px; }
   .st .v { font-size:24px; font-weight:800; margin:2px 0; }
+  .st { cursor:pointer; transition:box-shadow .15s; }
+  .st:hover, .st:focus-visible { outline:none; box-shadow:0 0 0 2px var(--accent); }
+  .st.cur { box-shadow:0 0 0 2px var(--head); }
   .st.yes { background:#EEF7F1; border-color:#BFE3CC; } .st.yes .v { color:var(--ok); }
   .st.new { background:#EAF1FA; border-color:#BCD2EC; } .st.new .v { color:var(--new); }
   .st.no { background:#FDF3E8; border-color:#F1D2B0; } .st.no .v { color:#B5521B; }
@@ -72,6 +75,7 @@
 </main>
 <footer id="sources"></footer>
 
+<script src="info.js"></script>
 <script src="namgu_data.js"></script>
 <script src="rezip-map.js"></script>
 <script src="town.js"></script>

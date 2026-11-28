@@ -151,7 +151,7 @@
   function renderHero() {
     const t = state.type, s = T[t], r = sel(), tot = TOTAL[t], out = OUT[t];
     const before = 1 - out / tot, after = 1 - (out - r.newly) / tot;
-    $("heroQ").textContent = `남구 ${s.target_label} 중 ${s.label}이(가) 직선 ${s.radius}m 안에 있는 사람`;
+    $("heroQ").innerHTML = `남구 ${esc(s.target_label)} 중 ${esc(s.label)}이(가) 직선 ${s.radius}m 안에 있는 사람 ${window.RezipInfo ? RezipInfo.button("coverage") : ""}`;
     $("hFrom").textContent = pct1(before); $("hTo").textContent = pct1(after);
     $("hDelta").textContent = `+${(Math.round((after - before) * 1000) / 10).toFixed(1)}%p`;
     const segs = [tot - out, r.newly, out - r.newly];
@@ -159,7 +159,7 @@
     $("hBar").setAttribute("aria-label", `이미 이용권 안 ${ko(segs[0])}명, 새로 들어옴 ${ko(segs[1])}명, 여전히 밖 ${ko(segs[2])}명`);
     $("hLegend").innerHTML = [["in", "이미 이용권 안", segs[0]], ["new", "정비로 새로 들어옴", segs[1]], ["out", "여전히 밖", segs[2]]]
       .map(([k, l, v]) => `<span><i class="sw" style="background:${C[k]}"></i>${l} <b>${ko(v)}명</b></span>`).join("");
-    $("hKpis").innerHTML = `<div class="kpi"><div class="k">정비</div><div class="v">${r.picks.length}<small>곳</small> · ${ko(r.cost)}<small>만원</small></div></div>`;
+    $("hKpis").innerHTML = `<div class="kpi"><div class="k">정비 ${window.RezipInfo ? RezipInfo.button("cost", "정비비 기준 보기") : ""}</div><div class="v">${r.picks.length}<small>곳</small> · ${ko(r.cost)}<small>만원</small></div></div>`;
   }
 
   // ── 탭 ──
@@ -185,6 +185,7 @@
   // ── 지도: 정비 전·후 밀어서 비교 ──
   function drawMap() {
     if (state.tab !== "map") return;
+    if ($("mapPop")) $("mapPop").hidden = true;
     const t = state.type, s = T[t], tg = s.target, r = sel();
     const z = Math.max(1, Math.min(2, 600 / Math.max(1, $("map").clientWidth || 600)));
     const half = N.cell_m * scale / 2, sq = (x, y) => `x="${(x - half).toFixed(1)}" y="${(y - half).toFixed(1)}" width="${(2 * half).toFixed(1)}" height="${(2 * half).toFixed(1)}"`;
@@ -221,12 +222,14 @@
     const cx = (state.swipe * W).toFixed(1);
     $("map").innerHTML = `<defs><clipPath id="clipAfter"><rect id="clipRect" x="${cx}" y="0" width="${W}" height="${H}"/></clipPath></defs>`
       + base + (swipe ? `<g pointer-events="none">${before}</g><g clip-path="url(#clipAfter)">${base}<g pointer-events="none">${after}</g></g>` : "")
-      + `<g pointer-events="none">${cand}${outline}${sup}${selD}${names}</g>`;
+      + `<g pointer-events="none">${cand}${outline}${sup}${selD}${names}</g>`
+      + `<g>${N.supply[t].map((f, i) => { const [x, y] = P(f.lonlat); return `<circle class="hit" data-fac="${i}" cx="${x}" cy="${y}" r="${9 * z}" fill="transparent"><title>${esc(f.name)}</title></circle>`; }).join("")}`
+      + `${swipe ? r.picks.map((p, i) => { const [x, y] = P(p.lonlat); return `<circle class="hit" data-pick="${i}" cx="${x}" cy="${y}" r="${12 * z}" fill="transparent"/>`; }).join("") : ""}</g>`;
     placeSwipe();
     $("legend").innerHTML = (swipe ? `
       <span><i class="sw" style="background:${C.out};opacity:.75"></i>${s.label}이(가) 멀어 불편한 ${s.target_label}</span>
       <span><i class="sw" style="background:${C.new};opacity:.7"></i>정비 후 새로 이용권(직선 ${s.radius}m)에 들어온 곳</span>
-      <span><i class="sw" style="background:${COLOR[t]};border-radius:50%"></i>우선 조사 후보구역 (원: 직선 ${s.radius}m)</span>`
+      <span><i class="sw" style="background:${COLOR[t]};border-radius:50%"></i>우선 조사 후보구역 (원: 직선 ${s.radius}m, 눌러서 자세히) ${window.RezipInfo ? RezipInfo.button("candidate", "후보구역이란") : ""}</span>`
       : `<span><i class="sw" style="background:rgba(49,87,125,.6)"></i>${state.metric === "vacant" ? "빈집" : "인구"}이 많을수록 진하게</span>`) + `
       <span><i class="sw" style="background:#fff;border:2px solid ${COLOR[t]};${t === "shelter" ? "border-radius:50%" : ""}"></i>기존 ${s.label}</span>
       <span><i class="sw" style="background:${C.sparse}"></i>인구 희박 (앞산 일대)</span>
@@ -249,12 +252,53 @@
       e.preventDefault(); state.swipe = Math.max(0, Math.min(1, state.swipe + d)); placeSwipe();
     });
   })();
-  $("map").addEventListener("click", (e) => { const p = e.target.closest("[data-dong]"); if (p) pickDong(p.dataset.dong); });
+  // ── 지도 요소를 누르면 자세히 (후보구역·기존 시설) ──
+  const distM = (a, b) => Math.hypot((a[0] - b[0]) * kx, (a[1] - b[1]) * ky);
+  const newlyOf = (picks) => { const t = state.type, s = T[t], cov = coveredBy(picks, s.radius); let n = 0; N.cells.forEach((c, i) => { if (cov[i] && isOut(c, t)) n += c[s.target]; }); return n; };
+  function showPop(html, e) {
+    const pop = $("mapPop"), fr = $("mapfig").getBoundingClientRect();
+    pop.innerHTML = `<button type="button" class="x" aria-label="닫기">×</button>` + html; pop.hidden = false;
+    const x = e.clientX - fr.left, y = e.clientY - fr.top;
+    pop.style.left = Math.max(4, Math.min(x + 14, fr.width - pop.offsetWidth - 4)) + "px";
+    pop.style.top = Math.max(4, Math.min(y + 14, fr.height - pop.offsetHeight - 4)) + "px";
+    pop.querySelector(".x").addEventListener("click", () => (pop.hidden = true));
+    pop.querySelectorAll("[data-goto-dong]").forEach((b) => b.addEventListener("click", () => { pop.hidden = true; pickDong(b.dataset.gotoDong); }));
+    pop.querySelector(".x").focus();
+  }
+  function pickPop(i, e) {
+    const t = state.type, s = T[t], picks = sel().picks, p = picks[i];
+    const marg = newlyOf(picks) - newlyOf(picks.filter((_, k) => k !== i));
+    const near = N.supply[t].map((f) => ({ f, d: distM(f.lonlat, p.lonlat) })).sort((a, b) => a.d - b.d)[0];
+    showPop(`<h4>후보구역 · ${esc(p.dong)}</h4>
+      <dl><dt>이 구역만 정비하면</dt><dd>새로 ${ko(p.solo)}명</dd>
+        <dt>이 조합에서 기여</dt><dd>${ko(marg)}명</dd>
+        <dt>주변 추정 빈집</dt><dd>${p.vac.toFixed(1)}호</dd>
+        <dt>가장 가까운 기존 ${esc(s.label)}</dt><dd>${near ? `약 ${ko(Math.round(near.d / 10) * 10)}m` : "없음"}</dd></dl>
+      <div class="hint">'기여'는 이 구역을 조합에서 빼면 줄어드는 ${esc(s.target_label)} 수입니다. 실제 빈집 위치가 아니라 우선 조사 구역입니다. ${window.RezipInfo ? RezipInfo.button("candidate", "후보구역이란") : ""}</div>
+      <div class="acts"><a class="btn sm primary" href="house.html#ll=${p.lonlat[0].toFixed(5)},${p.lonlat[1].toFixed(5)}&use=${t}">이 자리 용도 추천 보기</a><button type="button" class="btn sm" data-goto-dong="${esc(p.dong)}">${esc(p.dong)} 리포트</button></div>`, e);
+  }
+  function facPop(i, e) {
+    const t = state.type, s = T[t], f = N.supply[t][i];
+    let n = 0; N.cells.forEach((c) => { if (distM(c.lonlat, f.lonlat) <= s.radius) n += c[s.target]; });
+    showPop(`<h4>기존 ${esc(s.label)}</h4><div style="font-weight:600">${esc(f.name)}</div>
+      <dl><dt>직선 ${s.radius}m 안 ${esc(s.target_label)}</dt><dd>약 ${ko(n)}명</dd></dl>
+      <div class="hint">출처: ${t === "parking" ? "전국주차장정보표준데이터" : "전국도시공원정보표준데이터"}. 다른 시설과 겹치는 주민도 포함한 값입니다.</div>`, e);
+  }
+  $("map").addEventListener("click", (e) => {
+    const pk = e.target.closest("[data-pick]"), fc = e.target.closest("[data-fac]");
+    if (pk) return pickPop(+pk.dataset.pick, e);
+    if (fc) return facPop(+fc.dataset.fac, e);
+    $("mapPop").hidden = true;
+    const p = e.target.closest("[data-dong]"); if (p) pickDong(p.dataset.dong);
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("mapPop").hidden = true; });
   $("map").addEventListener("pointermove", (e) => {
-    const p = e.target.closest("[data-dong]"), tip = $("mapTip");
-    if (!p || e.pointerType === "touch") { tip.hidden = true; return; }
-    const d = dongRow(p.dataset.dong), k = state.type + "_out_pop", fr = $("mapfig").getBoundingClientRect();
-    tip.innerHTML = `<b>${esc(d.dong)}</b> · 이용권 밖 ${esc(T[state.type].target_label)} ${ko(d[k])}명 · 빈집 ${d.vacant}호`;
+    const p = e.target.closest("[data-dong]"), pk = e.target.closest("[data-pick]"), fc = e.target.closest("[data-fac]"), tip = $("mapTip");
+    if ((!p && !pk && !fc) || e.pointerType === "touch") { tip.hidden = true; return; }
+    const fr = $("mapfig").getBoundingClientRect();
+    if (pk) tip.innerHTML = `<b>후보구역 · ${esc(sel().picks[+pk.dataset.pick].dong)}</b> · 눌러서 자세히`;
+    else if (fc) tip.innerHTML = `<b>${esc(N.supply[state.type][+fc.dataset.fac].name)}</b> · 눌러서 자세히`;
+    else { const d = dongRow(p.dataset.dong), k = state.type + "_out_pop"; tip.innerHTML = `<b>${esc(d.dong)}</b> · 이용권 밖 ${esc(T[state.type].target_label)} ${ko(d[k])}명 · 빈집 ${d.vacant}호 · 눌러서 리포트`; }
     tip.hidden = false;
     tip.style.left = Math.min(e.clientX - fr.left + 12, fr.width - tip.offsetWidth - 4) + "px"; tip.style.top = (e.clientY - fr.top + 14) + "px";
   });

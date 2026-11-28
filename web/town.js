@@ -43,7 +43,7 @@
   function renderHero() {
     const t = state.type, s = T[t];
     if (!state.home) {
-      $("hero").innerHTML = `<div><div class="eyebrow">남구 ${esc(s.target_label)} 중</div>
+      $("hero").innerHTML = `<div><div class="eyebrow">남구 ${esc(s.target_label)} 중 ${window.RezipInfo ? RezipInfo.button("coverage") : ""}</div>
         <div class="bignum">${pct(guIn(t))}</div>
         <p class="hero-line">는 직선 ${s.radius}m 안에 ${esc(s.label)}이(가) 있습니다. 우리 집은 어떤지 <b>지도에서 우리 집을 누르거나 주소를 검색</b>해 보세요.</p></div>
         <div class="hero-kpis"><div class="kpi"><div class="k">남구 주차장</div><div class="v">${N.supply.parking.length}<small>곳</small></div></div><div class="kpi"><div class="k">남구 도시공원</div><div class="v">${N.supply.shelter.length}<small>곳</small></div></div></div>`;
@@ -51,13 +51,13 @@
     }
     const I = homeInfo();
     if (!I.inside) { $("hero").innerHTML = `<div><div class="eyebrow">남구 밖입니다</div><div style="font-size:22px;font-weight:700">남구 안을 눌러 주세요.</div></div>`; return; }
-    $("hero").innerHTML = `<div style="grid-column:1/-1"><div class="eyebrow">${esc(I.dong)} · 우리 집에서 직선 거리로</div>
+    $("hero").innerHTML = `<div style="grid-column:1/-1"><div class="eyebrow">${esc(I.dong)} · 우리 집에서 직선 거리로 ${window.RezipInfo ? RezipInfo.button("town", "판단 기준 보기") : ""} <span class="hint">· 카드를 누르면 지도에 표시</span></div>
       <div class="status" style="margin-top:8px">${Object.entries(T).map(([k, sp]) => { const u = I.per[k];
         const cls = u.now ? "yes" : u.after ? "new" : "no";
         const v = u.now ? "있어요" : u.after ? "추천대로 정비하면 생겨요" : "멀어요";
         const line = u.now ? `${esc(u.ex.f.name)} · 약 ${m10(u.ex.d)}` : `가장 가까운 곳: ${esc(u.ex.f.name)} · 약 ${m10(u.ex.d)}`;
         const after = u.after ? `<div class="hint" style="color:var(--new)">${esc(u.pl.p.dong)}에 정비되면 약 ${m10(u.pl.d)}</div>` : "";
-        return `<div class="st ${cls}"><div class="k"><i class="sw" style="background:${COLOR[k]}"></i>${sp.label} · 직선 ${sp.radius}m 안</div><div class="v">${v}</div><div class="hint">${line}</div>${after}</div>`; }).join("")}</div></div>`;
+        return `<div class="st ${cls}${k === state.type ? " cur" : ""}" role="button" tabindex="0" data-type="${k}" aria-pressed="${k === state.type}"><div class="k"><i class="sw" style="background:${COLOR[k]}"></i>${sp.label} · 직선 ${sp.radius}m 안</div><div class="v">${v}</div><div class="hint">${line}</div>${after}</div>`; }).join("")}</div></div>`;
   }
 
   function renderReport() {
@@ -129,6 +129,7 @@
   function renderAll() {
     [...$("type").children].forEach((b) => { b.classList.toggle("on", b.dataset.v === state.type); b.setAttribute("aria-pressed", String(b.dataset.v === state.type)); });
     renderHero(); renderReport(); draw();
+    $("hero").querySelectorAll(".st[data-type]").forEach((c) => { const go = () => { if (state.type !== c.dataset.type) { state.type = c.dataset.type; renderAll(); } }; c.addEventListener("click", go); c.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }); });
     M.writeHash(state.home ? { home: state.home.map((v) => v.toFixed(5)).join(","), type: state.type } : { type: state.type, dong: state.dong });
   }
   function setHome(ll) {
