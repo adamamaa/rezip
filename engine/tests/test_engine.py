@@ -99,3 +99,13 @@ def test_namgu_rezip_beats_baselines(t, budget):
     a, b, c = run_budget(namgu_scenario(t), budget)
     assert c["cost"] <= budget and c["actual"] >= a["actual"] and c["actual"] >= b["actual"]
     assert c["newly"] > a["newly"]
+
+
+def test_crosscheck_with_spopt():
+    """pysal/spopt MCLP로 같은 문제를 풀면 RE:ZIP 엔진과 같은 편익이 나와야 한다."""
+    pytest.importorskip("spopt")
+    from rezip.crosscheck import spopt_mclp
+    scn = namgu_scenario("shelter")
+    rz = solve_coverage(scn, Params(budget=8000), time_limit=60)
+    _, sp_val = spopt_mclp(scn, 8000 // 1700)
+    assert rz.actual == pytest.approx(sp_val, abs=1.0)
