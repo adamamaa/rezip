@@ -1,205 +1,235 @@
-{
+// 빈집 용도 추천: 빈집 위치 하나 → 용도별로 새로 직선 반경 안에 시설이 생기는 주민 수
+// 화면: 위치 찾기 → 대표 숫자 → 지금/바꾼 뒤 밀어서 비교 지도 → 용도 비교 카드 → 자리 리포트·지원 제도·AI
+(function () {
   "use strict";
-  // 빈집 용도 추천: 빈집 위치 하나 → 용도별로 새로 걸어서 이용할 수 있게 되는 주민 수
-  const N = window.NAMGU, T = N.types;
+  const M = window.RezipMap, N = M.N, T = N.types, { P, unP, distM, ko, esc, m10, C, COLOR } = M;
   const USES = ["parking", "shelter"];            // 실제 공급 데이터가 있어 효과를 계산하는 용도
-  const COLOR = { parking: "#4A7BB7", shelter: "#3E9B5F" };
   const DEFAULT_BUDGET = { parking: 12000, shelter: 8000 }; // 구 정비 계획(RE:ZIP 추천)과 겹침을 볼 때 쓰는 예산
   const LOW = 20;                                 // 이보다 적으면 공공용지 효과가 작다고 본다
   const ORD = {
     public: "대구광역시 빈집 및 소규모주택 정비 조례 제31조제1항제7호: 빈집 철거 후 1년 이상 공공용지(공용주차장·쉼터·운동시설·공용텃밭·녹지공간 등)로 제공하기로 소유자가 동의서를 제출한 빈집 정비비용을 보조할 수 있다.",
-    remodel: "같은 조 제1항제8호: 빈집을 수리·리모델링하여 주변 시세의 반값에 3년 이상 주거공간·창작공간·공동이용시설 등으로 임대하도록 소유자가 동의한 빈집의 개량비용을 보조할 수 있다.",
-    rule: "같은 조 제4항: 동의 내용을 이행하지 않으면 지원금을 환수한다. 제5항: 지원기준·방법은 시장이 따로 정한다.",
+    gu: "대구광역시 남구 빈집 정비 및 활용에 관한 조례 제5조제1항제3호: 빈집 철거 후 3년 이상 공공용지로 제공하기로 소유자가 동의서를 제출한 경우 구청장이 빈집정비 비용의 전부 또는 일부를 지원할 수 있다.",
+    remodel: "대구광역시 조례 제31조제1항제8호: 빈집을 수리·리모델링하여 주변 시세의 반값에 3년 이상 주거공간·창작공간·공동이용시설 등으로 임대하도록 소유자가 동의한 빈집의 개량비용을 보조할 수 있다.",
+    rule: "대구광역시 조례 제31조제4항: 동의 내용을 이행하지 않으면 지원금을 환수한다. 제5항: 지원기준·방법은 시장이 따로 정한다.",
   };
   const $ = (id) => document.getElementById(id);
-  const ko = (v) => Math.round(v).toLocaleString("ko-KR");
-  const m10 = (d) => ko(Math.round(d / 10) * 10) + "m";
-  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const state = { dong: null, pin: null, res: null, use: null, swipe: 0.5, vb: M.boxOf(null) };
 
-  // ---------------- 좌표 ----------------
-  const rings = (g) => (g.type === "Polygon" ? [g.coordinates] : g.coordinates);
-  const all = N.dongs.flatMap((d) => rings(d.geometry).flatMap((p) => p[0]));
-  const lon0 = Math.min(...all.map((p) => p[0])), lon1 = Math.max(...all.map((p) => p[0]));
-  const lat0 = Math.min(...all.map((p) => p[1])), lat1 = Math.max(...all.map((p) => p[1]));
-  const kx = 111320 * Math.cos((lat0 + lat1) / 2 * Math.PI / 180), ky = 110540;
-  const W = 600, H = 560, PAD = 12;
-  const scale = Math.min((W - 2 * PAD) / ((lon1 - lon0) * kx), (H - 2 * PAD) / ((lat1 - lat0) * ky));
-  const offX = (W - (lon1 - lon0) * kx * scale) / 2, offY = (H - (lat1 - lat0) * ky * scale) / 2;
-  const P = ([lon, lat]) => [offX + (lon - lon0) * kx * scale, H - offY - (lat - lat0) * ky * scale];
-  const unP = (x, y) => [lon0 + (x - offX) / scale / kx, lat0 + (H - offY - y) / scale / ky];
-  const distM = (a, b) => Math.hypot((a[0] - b[0]) * kx, (a[1] - b[1]) * ky);
-  const path = (g) => rings(g).map((poly) => poly.map((r) => "M" + r.map((p) => P(p).map((v) => v.toFixed(1)).join(",")).join("L") + "Z").join("")).join("");
-
-  const state = { dong: null, pin: null, vb: { x: 0, y: 0, w: W, h: H }, res: null };
-
-  // ---------------- 계산 ----------------
+  // ── 계산 ──
   function evaluate(ll) {
     const out = {};
     for (const t of USES) {
-      const s = T[t], r = s.radius, dem = s.target;
-      const planned = N.runs[t][DEFAULT_BUDGET[t]][2].picks;
+      const s = T[t], r = s.radius, dem = s.target, planned = N.runs[t][DEFAULT_BUDGET[t]][2].picks;
       let newly = 0, overlap = 0;
       for (const c of N.cells) {
-        if (distM(c.lonlat, ll) > r || !(c.o ? c.o[t] === 1 : c.g[t] > 0.5)) continue; // 지금 이용권 밖인 격자만
+        if (distM(c.lonlat, ll) > r || !M.isOut(c, t)) continue;          // 지금 이용권 밖인 격자만
         newly += c[dem];
         if (planned.some((p) => distM(p.lonlat, c.lonlat) <= r)) overlap += c[dem]; // 구 계획 위치와 겹치는 주민
       }
       const near = N.supply[t].map((f) => ({ name: f.name, d: distM(f.lonlat, ll) })).sort((a, b) => a.d - b.d)[0];
       const plan = planned.map((p) => ({ dong: p.dong, d: distM(p.lonlat, ll) })).sort((a, b) => a.d - b.d)[0];
-      out[t] = { newly: Math.round(newly), overlap: Math.round(overlap), net: Math.round(newly - overlap), near, plan, already: near && near.d <= r };
+      out[t] = { t, newly: Math.round(newly), overlap: Math.round(overlap), net: Math.round(newly - overlap), near, plan, already: near && near.d <= r };
     }
     const around = (r, f) => N.cells.filter((c) => distM(c.lonlat, ll) <= r).reduce((s, c) => s + f(c), 0);
     const nearest = N.cells.reduce((b, c) => (distM(c.lonlat, ll) < distM(b.lonlat, ll) ? c : b));
     const pop500 = around(500, (c) => c.pop), old500 = around(500, (c) => c.pop65);
     return {
-      uses: out, dong: nearest.dong, inside: distM(nearest.lonlat, ll) < 90,
+      uses: out, ranked: USES.map((t) => out[t]).sort((a, b) => b.net - a.net),
+      dong: nearest.dong, inside: distM(nearest.lonlat, ll) < 90,
       pop300: Math.round(around(300, (c) => c.pop)), oldShare: pop500 ? Math.round(old500 / pop500 * 100) : 0,
       vac300: Math.round(around(300, (c) => c.vac) * 10) / 10,
     };
   }
+  const ready = () => state.res && state.res.inside;
+  const low = () => ready() && state.res.ranked[0].net < LOW;
 
-  // ---------------- 결과 ----------------
-  function render() {
+  // ── 대표 숫자 ──
+  function renderHero() {
+    const R = state.res, h = $("hero");
+    if (!state.pin) {
+      h.innerHTML = `<div><div class="eyebrow">빈집 용도 추천</div>
+        <div style="font-size:24px;font-weight:700;margin:4px 0">빈집 위치를 누르면, 무엇으로 바꿀 때 주민에게 가장 도움이 되는지 바로 계산합니다</div>
+        <div class="steps"><span><b>1</b>동 고르기</span><span><b>2</b>지도에서 빈집 위치 누르기</span><span><b>3</b>용도별 효과 비교</span></div></div>
+        <div class="hero-kpis"><div class="kpi"><div class="k">남구 빈집 (2025.6)</div><div class="v">${ko(N.dongTable.reduce((s, r) => s + r.vacant, 0))}<small>호</small></div></div>
+          <div class="kpi"><div class="k">기존 주차장 · 공원</div><div class="v">${N.supply.parking.length}<small>곳</small> · ${N.supply.shelter.length}<small>곳</small></div></div></div>`;
+      return;
+    }
+    if (!R.inside) { h.innerHTML = `<div><div class="eyebrow">남구 밖입니다</div><div style="font-size:22px;font-weight:700">남구 안을 눌러 주세요.</div></div>`; return; }
+    const u = R.uses[state.use], s = T[state.use], best = R.ranked[0];
+    if (low()) {
+      h.innerHTML = `<div><div class="eyebrow">${esc(R.dong)} · 이 빈집 자리</div>
+        <div class="bignum" style="color:var(--warn);font-size:34px">공공용지 효과가 작은 자리</div>
+        <p class="hero-line">주변에 주차장·공원이 이미 가까워, 공공용지로 바꿔도 새로 혜택을 보는 주민이 많아야 ${ko(best.net)}명입니다. <b>리모델링 후 임대</b>를 먼저 검토해 보세요.</p></div>
+        <div class="hero-kpis">${USES.map((t) => `<div class="kpi"><div class="k">${T[t].label}로 바꾸면</div><div class="v">${ko(R.uses[t].net)}<small>명</small></div></div>`).join("")}</div>`;
+      return;
+    }
+    const per = u.net / (s.cost / 1000);
+    h.innerHTML = `<div><div class="eyebrow">${esc(R.dong)} · 이 빈집을 <b>${esc(s.label)}</b>(으)로 바꾸면 ${state.use === best.t ? '<span class="pill">추천</span>' : `<span class="pill gray">추천은 ${esc(T[best.t].label)}</span>`}</div>
+      <div class="bignum">${ko(u.net)}<small>명</small></div>
+      <p class="hero-line">지금은 직선 ${s.radius}m 안에 ${esc(s.label)}이(가) 없는 ${esc(s.target_label)}이 새로 이용할 수 있게 됩니다.${u.overlap > 0 ? ` <span class="hint">구 정비 계획과 겹치는 ${ko(u.overlap)}명은 뺀 값</span>` : ""}</p></div>
+      <div class="hero-kpis">
+        <div class="kpi"><div class="k">예상 정비비 (가정)</div><div class="v">${ko(s.cost)}<small>만원</small></div></div>
+        <div class="kpi"><div class="k">1천만원당 효과</div><div class="v">${ko(per)}<small>명</small></div></div>
+        <div class="kpi"><div class="k">가장 가까운 기존 ${esc(s.label)}</div><div class="v">${u.near ? m10(u.near.d) : "없음"}</div></div>
+        <div class="kpi"><div class="k">다른 용도 (${esc(T[USES.find((x) => x !== state.use)].label)})</div><div class="v">${ko(R.uses[USES.find((x) => x !== state.use)].net)}<small>명</small></div></div>
+      </div>`;
+  }
+
+  // ── 용도 비교 카드 (누르면 지도·숫자가 그 용도로) ──
+  function renderUses() {
     const R = state.res;
-    if (!R) return;
-    if (!R.inside) { $("result").innerHTML = `<h2>추천 결과</h2><p class="big">남구 밖입니다. 남구 안을 눌러 주세요.</p>`; return; }
-    const ranked = USES.map((t) => ({ t, ...R.uses[t] })).sort((a, b) => b.net - a.net);
-    const best = ranked[0];
-    const low = best.net < LOW;
-    const head = low
-      ? `<p class="big">이 자리는 주변에 주차장·공원이 이미 가까워, 공공용지로 바꿔도 새로 혜택을 보는 주민이 많지 않습니다.</p>
-         <p class="hint">리모델링 후 주거·창작공간·공동이용시설로 임대하는 방식(조례 제31조제1항제8호)을 검토해 보세요.</p>`
-      : `<p class="big">이 빈집은 <b>${T[best.t].label}</b>(으)로 바꾸면 가장 도움이 됩니다. 직선 ${T[best.t].radius}m 안에 ${T[best.t].label}이(가) 없던 ${T[best.t].target_label} <b>${ko(best.net)}명</b>이 새로 이용할 수 있게 됩니다.</p>`;
-    const cards = ranked.map((u, i) => {
-      const s = T[u.t];
-      const lines = [
-        u.near ? `이 자리에서 가장 가까운 기존 ${s.label}: ${esc(u.near.name)} (약 ${m10(u.near.d)})` : `동네에 기존 ${s.label}이(가) 없습니다`,
-        u.net > 0 ? `빈집 주변 ${s.radius}m 안에 살지만 지금은 ${s.label}이(가) 직선 ${s.radius}m 밖인 ${s.target_label} 수` : `빈집 주변 주민은 이미 직선 ${s.radius}m 안에 ${s.label}이(가) 있습니다`,
-        u.overlap > 0 ? `<span class="warn">구 정비 계획 위치(${esc(u.plan.dong)}, 약 ${m10(u.plan.d)})와 이용권이 겹쳐 ${ko(u.overlap)}명은 중복입니다. 위 숫자는 중복을 뺀 값입니다.</span>` : "",
-        `예상 정비비 ${ko(s.cost)}만원 (가정) · 철거 후 1년 이상 공공용지로 제공 (조례 제31조제1항제7호)`,
-      ].filter(Boolean);
-      return `<div class="use ${i === 0 && !low ? "rec" : ""}">
-        <div class="top"><b><span class="sw" style="background:${COLOR[u.t]}"></span> ${s.label}${i === 0 && !low ? '<span class="tag ok">추천</span>' : ""}</b>
-          <span class="n">${ko(u.net)}<span class="unit">명 새로 이용</span></span></div>
-        <div class="hint" style="margin-top:2px">대상: ${s.target_label} · 직선 ${s.radius}m 이내</div>
-        <ul>${lines.map((l) => `<li>${l}</li>`).join("")}</ul></div>`;
-    }).join("");
-    $("result").innerHTML = `
-      <h2>추천 결과 · ${esc(R.dong)}</h2>
-      ${head}
-      <div class="kpis">
-        <div class="kpi"><div class="k">반경 300m 인구</div><div class="v">${ko(R.pop300)}명</div></div>
-        <div class="kpi"><div class="k">반경 500m 65세 이상</div><div class="v">${R.oldShare}%</div></div>
-        <div class="kpi"><div class="k">반경 300m 추정 빈집</div><div class="v">${R.vac300}호</div></div>
-      </div>
-      <div class="uses">${cards}</div>
-      <div class="ref"><b>그 밖에 가능한 용도</b> <span class="hint">(시설 위치 데이터가 없어 효과는 계산하지 않음)</span>
-        <ul><li>운동시설·공용텃밭·녹지공간: 철거 후 1년 이상 공공용지 (제31조제1항제7호)</li>
-            <li>주거·창작공간·공동이용시설(공동작업방·공동회의실 등): 리모델링 후 반값 임대 3년 이상 (제31조제1항제8호, 제29조)</li></ul>
-        <div class="hint">지원 금액·기준은 시장이 따로 정합니다 (제31조제5항). 동의 내용을 지키지 않으면 지원금을 돌려줘야 합니다 (제4항).</div>
-      </div>
-      ${(() => { const g = N.dongTable.find((x) => x.dong === R.dong); if (!g) return ""; return `<div class="ref"><b>${esc(R.dong)} 빈집 등급</b> <span class="hint">(남구 동별 빈집 현황 2025.6.1, 1등급 상태 양호 → 3등급 불량)</span>
-        <div class="gbar" style="height:10px;margin-top:6px"><i style="width:${(g.g1 / g.vacant * 100).toFixed(0)}%;background:#7FB685"></i><i style="width:${(g.g2 / g.vacant * 100).toFixed(0)}%;background:#E3B04B"></i><i style="width:${(g.g3 / g.vacant * 100).toFixed(0)}%;background:#C8553D"></i></div>
-        <div class="hint">1등급 ${g.g1}호 · 2등급 ${g.g2}호 · 3등급 ${g.g3}호 (총 ${g.vacant}호). 내 빈집의 등급은 남구청 실태조사 결과로 확인하세요. 3등급(불량)은 철거 후 공공용지, 1·2등급은 리모델링 활용도 검토할 수 있습니다.</div></div>`; })()}
-      <div class="lawref"><b>근거 조례 원문</b>
-        <a href="https://www.law.go.kr/LSW/ordinInfoP.do?ordinSeq=2181447" target="_blank" rel="noopener">대구광역시 빈집 및 소규모주택 정비 조례</a> (2026.10.30 시행본, 제31조)
-        · <a href="https://www.law.go.kr/LSW/ordinInfoP.do?ordinSeq=1578305" target="_blank" rel="noopener">남구 빈집 정비 및 활용에 관한 조례</a> (2021.3.10 시행)</div>
-      <div class="ai" id="aiBox" hidden>
-        <h2 style="margin-top:16px">AI 설명 <span class="hint" style="font-weight:normal">위 계산 결과와 조례 원문만 근거로 씁니다</span></h2>
-        <div class="ai-actions"><button class="btn primary" id="aiExplain">AI 활용 설명</button><button class="btn primary" id="aiLetter">소유자 안내문 초안</button></div>
-        <div id="aiStatus" class="hint" role="status"></div>
-        <div id="aiOut" class="ai-out" hidden></div>
-        <button class="btn" id="aiCopy" hidden style="margin-top:8px">복사</button>
-      </div>
-      <p class="hint" id="aiOff">AI 설명은 claude.ai에서 열거나, 배포 서버에 AI 키가 설정되어 있으면 나타납니다.</p>`;
-    bindAI();
-  }
-
-  // ---------------- 지도 ----------------
-  function draw() {
-    const vb = state.vb, k = vb.w / W;                       // 확대해도 표시 크기가 일정하도록
-    const z = Math.max(1, Math.min(2, 600 / Math.max(1, $("map").clientWidth || 600))) * k;
-    const half = N.cell_m * scale / 2;
-    const maxPop = Math.max(...N.cells.map((c) => c.pop));
-    const cells = N.cells.map((c) => { if (c.pop < 3) return ""; const [x, y] = P(c.lonlat);
-      return `<rect x="${(x - half).toFixed(1)}" y="${(y - half).toFixed(1)}" width="${(2 * half).toFixed(1)}" height="${(2 * half).toFixed(1)}" fill="#31577D" fill-opacity="${(0.05 + 0.35 * Math.sqrt(c.pop / maxPop)).toFixed(2)}"/>`; }).join("");
-    const dongs = N.dongs.map((d) => `<path d="${path(d.geometry)}" fill="${d.name === state.dong ? "#FFFFFF" : "#EEF3F8"}" stroke="#fff" stroke-width="${2 * k}"/>`).join("");
-    const outline = N.dongs.map((d) => `<path d="${path(d.geometry)}" fill="none" stroke="#31577D" stroke-opacity="${d.name === state.dong ? 0.9 : 0.4}" stroke-width="${(d.name === state.dong ? 2 : 1) * k}"/>`).join("");
-    const names = N.dongs.map((d) => { const r = rings(d.geometry)[0][0]; const [x, y] = P([r.reduce((s, p) => s + p[0], 0) / r.length, r.reduce((s, p) => s + p[1], 0) / r.length]);
-      return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="${(11 * z).toFixed(1)}" fill="#253344" stroke="#fff" stroke-width="${(3 * z).toFixed(1)}" paint-order="stroke">${esc(d.name)}</text>`; }).join("");
-    const plan = USES.flatMap((t) => N.runs[t][DEFAULT_BUDGET[t]][2].picks).map((p) => { const [x, y] = P(p.lonlat); return `<circle cx="${x}" cy="${y}" r="${4 * z}" fill="#8A97A6" stroke="#fff" stroke-width="${1.5 * z}"/>`; }).join("");
-    const sup = N.supply.parking.map((f) => { const [x, y] = P(f.lonlat); return `<rect x="${x - 4 * z}" y="${y - 4 * z}" width="${8 * z}" height="${8 * z}" fill="#fff" stroke="#4A7BB7" stroke-width="${2.5 * z}"><title>${esc(f.name)}</title></rect>`; }).join("")
-      + N.supply.shelter.map((f) => { const [x, y] = P(f.lonlat); return `<circle cx="${x}" cy="${y}" r="${4.5 * z}" fill="#fff" stroke="#3E9B5F" stroke-width="${2.5 * z}"><title>${esc(f.name)}</title></circle>`; }).join("");
-    let pin = "";
-    if (state.pin) {
-      const [x, y] = P(state.pin);
-      const best = state.res && state.res.inside ? USES.map((t) => ({ t, ...state.res.uses[t] })).sort((a, b) => b.net - a.net)[0] : null;
-      if (best && best.net >= LOW) pin += `<circle cx="${x}" cy="${y}" r="${(T[best.t].radius * scale).toFixed(1)}" fill="${COLOR[best.t]}" fill-opacity=".12" stroke="${COLOR[best.t]}" stroke-width="${2 * k}" stroke-dasharray="${6 * k} ${5 * k}"/>`;
-      const s = 10 * z;
-      pin += `<path d="M${x},${y - s * 1.1} L${x + s},${y} L${x + s * .7},${y} L${x + s * .7},${y + s * .9} L${x - s * .7},${y + s * .9} L${x - s * .7},${y} L${x - s},${y} Z" fill="#E0453A" stroke="#fff" stroke-width="${2 * z}"/>`;
+    if (!ready()) {
+      $("uses").innerHTML = USES.map((t) => `<button type="button" class="ocard" disabled><span class="oh"><span class="on2"><i class="sw" style="background:${COLOR[t]}"></i>${T[t].label}</span><span class="ov"><small>위치를 누르면 계산</small></span></span>
+        <span class="od">직선 ${T[t].radius}m · 대상 ${T[t].target_label}</span></button>`).join("");
+      return;
     }
-    const svg = $("map");
-    svg.setAttribute("viewBox", `${vb.x.toFixed(1)} ${vb.y.toFixed(1)} ${vb.w.toFixed(1)} ${vb.h.toFixed(1)}`);
-    svg.innerHTML = dongs + cells + outline + plan + sup + pin + names;
-    $("mapTitle").textContent = state.dong ? "확대해서 보는 중" : "대구 남구";
+    const max = Math.max(1, ...USES.map((t) => R.uses[t].net)), best = R.ranked[0].t;
+    $("uses").innerHTML = R.ranked.map((u) => { const s = T[u.t], on = u.t === state.use;
+      return `<button type="button" class="ocard${on ? " on" : ""}" data-t="${u.t}" role="radio" aria-checked="${on}" tabindex="${on ? 0 : -1}">
+        <span class="oh"><span class="on2"><i class="sw" style="background:${COLOR[u.t]}"></i>${s.label}${u.t === best && !low() ? ' <span class="pill">추천</span>' : ""}</span><span class="ov">${ko(u.net)}<small>명</small></span></span>
+        <span class="obar"><i style="width:${(u.net / max * 100).toFixed(1)}%;background:${COLOR[u.t]}"></i></span>
+        <span class="od">직선 ${s.radius}m 안에 새로 생기는 ${s.target_label} · 정비비 ${ko(s.cost)}만원(가정)</span>
+        ${u.overlap > 0 ? `<span class="od warn">구 정비 계획(${esc(u.plan.dong)}, 약 ${m10(u.plan.d)})과 ${ko(u.overlap)}명 겹침 → 뺀 값</span>` : ""}
+        ${u.already ? `<span class="od">기존 ${s.label}이(가) 이미 ${m10(u.near.d)} 거리에 있음</span>` : ""}</button>`; }).join("");
   }
-
-  function zoomTo(name) {
-    state.dong = name || null;
-    if (!name) { state.vb = { x: 0, y: 0, w: W, h: H }; draw(); return; }
-    const d = N.dongs.find((x) => x.name === name);
-    const pts = rings(d.geometry).flatMap((p) => p[0]).map(P);
-    let x0 = Math.min(...pts.map((p) => p[0])), x1 = Math.max(...pts.map((p) => p[0]));
-    let y0 = Math.min(...pts.map((p) => p[1])), y1 = Math.max(...pts.map((p) => p[1]));
-    const pad = 30; x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
-    let w = x1 - x0, h = y1 - y0;                             // 화면 비율(600:560)에 맞춘다
-    if (w / h > W / H) { const nh = w * H / W; y0 -= (nh - h) / 2; h = nh; } else { const nw = h * W / H; x0 -= (nw - w) / 2; w = nw; }
-    state.vb = { x: x0, y: y0, w, h };
-    draw();
-  }
-
-  function setPin(ll) {
-    state.pin = ll;
-    state.res = evaluate(ll);
-    if (state.res.inside && state.res.dong !== state.dong) { $("dong").value = state.res.dong; zoomTo(state.res.dong); } else draw();
-    render();
-    if (matchMedia("(max-width:760px)").matches) {
-      const top = $("result").getBoundingClientRect().top;
-      if (top > innerHeight * 0.6) scrollBy({ top: top - innerHeight * 0.3, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-    }
-  }
-
-  // ---------------- 입력 ----------------
-  $("dong").innerHTML = `<option value="">동 선택 (남구 전체)</option>` + N.dongs.map((d) => `<option>${esc(d.name)}</option>`).join("");
-  $("dong").addEventListener("change", (e) => zoomTo(e.target.value));
-  $("map").addEventListener("click", (e) => {
-    const svg = $("map"), pt = svg.createSVGPoint();
-    pt.x = e.clientX; pt.y = e.clientY;
-    const p = pt.matrixTransform(svg.getScreenCTM().inverse());
-    setPin(unP(p.x, p.y));
+  $("uses").addEventListener("click", (e) => { const b = e.target.closest("[data-t]"); if (b) { state.use = b.dataset.t; renderAll(); } });
+  $("uses").addEventListener("keydown", (e) => {
+    if (!["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight"].includes(e.key) || !ready()) return;
+    e.preventDefault(); state.use = USES.find((t) => t !== state.use); renderAll(); $("uses").querySelector(`[data-t="${state.use}"]`).focus();
   });
+
+  // ── 자리 리포트 ──
+  function renderReport() {
+    const R = state.res;
+    if (!ready()) { $("report").innerHTML = `<h2>이 자리 리포트</h2><p class="hint" style="margin:0">빈집 위치를 누르면 주변 인구·시설·빈집과 동 비교가 나옵니다.</p>`; return; }
+    const g = M.dongRow(R.dong);
+    const cmp = USES.map((t) => {
+      const s = T[t], dongIn = 1 - g[t + "_out"], guIn = 1 - M.OUT[t] / M.TOTAL[t];
+      return `<span>${s.label}</span><span class="track"><i style="width:${(dongIn * 100).toFixed(1)}%;background:${COLOR[t]}"></i><span class="mark" style="left:${(guIn * 100).toFixed(1)}%" title="남구 평균 ${Math.round(guIn * 100)}%"></span></span><span class="num">${Math.round(dongIn * 100)}%</span>`;
+    }).join("");
+    $("report").innerHTML = `
+      <div class="report-head"><h2>이 자리 리포트</h2><span class="rank">${esc(R.dong)}</span></div>
+      <div class="grid2" style="margin-top:12px">
+        <div class="kpi"><div class="k">반경 300m 인구</div><div class="v">${ko(R.pop300)}<small>명</small></div></div>
+        <div class="kpi"><div class="k">반경 500m 65세 이상</div><div class="v">${R.oldShare}<small>%</small></div></div>
+        <div class="kpi"><div class="k">반경 300m 추정 빈집</div><div class="v">${R.vac300}<small>호</small></div></div>
+        <div class="kpi"><div class="k">동 빈집 (2025.6)</div><div class="v">${g.vacant}<small>호</small></div>${M.grades(g)}<div class="hint">등급 1·2·3: ${g.g1}·${g.g2}·${g.g3}</div></div>
+      </div>
+      <h3>주변 기존 시설</h3>
+      <ul class="list">${USES.map((t) => { const u = R.uses[t], s = T[t]; return `<li><i class="sw" style="background:${COLOR[t]}"></i> <b>${s.label}</b> ${u.already ? `<span class="pill">직선 ${s.radius}m 안</span>` : `<span class="pill warn">직선 ${s.radius}m 밖</span>`}<div class="hint">${u.near ? `${esc(u.near.name)} · 약 ${m10(u.near.d)}` : "없음"}</div></li>`; }).join("")}</ul>
+      <h3>${esc(R.dong)} 수요 인구 중 시설이 이용권 안인 비율 <span class="hint" style="font-weight:400">세로선: 남구 평균</span></h3>
+      <div class="cmp">${cmp}</div>
+      <p class="hint" style="margin:8px 0 0">빈집 등급: 1등급 양호 → 3등급 불량. 3등급은 철거 후 공공용지, 1·2등급은 리모델링 활용도 검토할 수 있습니다. 내 빈집 등급은 남구청 실태조사로 확인하세요.</p>`;
+  }
+
+  // ── 지원 제도 (추천에 따라 순서) ──
+  function renderSupport() {
+    const pub = `<li><b>철거 후 공공용지로 제공</b> (주차장·쉼터·운동시설·텃밭·녹지): 정비비용 일부 지원. 제공 기간 조건이 <b>대구시 조례는 1년 이상</b>(제31조1항7호), <b>남구 조례는 3년 이상</b>(제5조1항3호)으로 다릅니다.</li>`;
+    const rem = `<li><b>리모델링 후 임대</b>: 주변 시세의 반값으로 3년 이상 주거·창작공간·공동이용시설 등으로 임대하면 개량비용 일부 지원 (대구시 제31조1항8호, 남구 제5조1항4호)</li>`;
+    $("support").innerHTML = `<h2>소유자 지원 제도</h2><ul class="info">${low() ? rem + pub : pub + rem}
+      <li>동의한 내용을 지키지 않으면 지원금을 돌려줘야 합니다 (대구시 제31조4항, 남구 제5조2항).</li>
+      <li>지원 금액·기준은 시장·구청장이 따로 정합니다. 남구청에 확인하세요.</li></ul>
+      <div class="lawref" style="margin-top:10px">원문: <a href="https://www.law.go.kr/LSW/ordinInfoP.do?ordinSeq=2181447" target="_blank" rel="noopener">대구광역시 빈집 및 소규모주택 정비 조례</a> (2026.10.30 시행) · <a href="https://www.law.go.kr/LSW/ordinInfoP.do?ordinSeq=1578305" target="_blank" rel="noopener">남구 빈집 정비 및 활용에 관한 조례</a> (2021.3.10 시행)</div>`;
+  }
+
+  // ── 지도 ──
+  function draw() {
+    const vb = state.vb, k = vb.w / M.W, svg = $("map");
+    const z = Math.max(1, Math.min(2, 600 / Math.max(1, svg.clientWidth || 600))) * k;
+    const half = N.cell_m * M.scale / 2, sq = (x, y) => `x="${(x - half).toFixed(1)}" y="${(y - half).toFixed(1)}" width="${(2 * half).toFixed(1)}" height="${(2 * half).toFixed(1)}"`;
+    const swipe = ready() && !low();
+    $("mapfig").classList.toggle("single", !swipe);
+    const base = N.dongs.map((d) => `<path d="${M.DPATH[d.name]}" fill="${d.name === state.dong ? "#FFFFFF" : "#EEF3F8"}" stroke="#fff" stroke-width="${2 * k}"/>`).join("");
+    let layers = "";
+    if (swipe) {
+      const t = state.use, s = T[t], tg = s.target, max = Math.max(...N.cells.map((c) => c.g[t] * c[tg])) || 1;
+      const outCell = (c, x, y) => { const v = c.g[t] * c[tg] / max; return v < 0.02 ? "" : `<rect ${sq(x, y)} fill="${C.out}" fill-opacity="${(0.12 + 0.7 * Math.sqrt(v)).toFixed(2)}"/>`; };
+      let before = "", after = "";
+      for (const c of N.cells) {
+        const [x, y] = P(c.lonlat);
+        if (c.pop < 3) { const g = `<rect ${sq(x, y)} fill="${C.sparse}"/>`; before += g; after += g; continue; }
+        before += outCell(c, x, y);
+        if (distM(c.lonlat, state.pin) <= s.radius) { if (M.isOut(c, t)) after += `<rect ${sq(x, y)} fill="${C.new}" fill-opacity="${(0.3 + 0.5 * Math.min(1, c[tg] / 150)).toFixed(2)}"/>`; }
+        else after += outCell(c, x, y);
+      }
+      const [px, py] = P(state.pin);
+      after += `<circle cx="${px}" cy="${py}" r="${(s.radius * M.scale).toFixed(1)}" fill="none" stroke="${COLOR[t]}" stroke-width="${2 * k}" stroke-dasharray="${6 * k} ${5 * k}"/>`;
+      const cx = vb.x + state.swipe * vb.w;
+      layers = `<defs><clipPath id="clipAfter"><rect id="clipRect" x="${cx.toFixed(1)}" y="${vb.y - 10}" width="${vb.w * 2}" height="${vb.h + 20}"/></clipPath></defs>`
+        + `<g>${before}</g><g clip-path="url(#clipAfter)">${base}${after}</g>`;
+      $("afterTag").textContent = `${s.label}(으)로 바꾼 뒤`;
+    } else {
+      const maxPop = Math.max(...N.cells.map((c) => c.pop));
+      layers = N.cells.map((c) => { if (c.pop < 3) return ""; const [x, y] = P(c.lonlat); return `<rect ${sq(x, y)} fill="#31577D" fill-opacity="${(0.05 + 0.35 * Math.sqrt(c.pop / maxPop)).toFixed(2)}"/>`; }).join("");
+    }
+    const outline = N.dongs.map((d) => `<path d="${M.DPATH[d.name]}" fill="none" stroke="#31577D" stroke-opacity="${d.name === state.dong ? 0.9 : 0.4}" stroke-width="${(d.name === state.dong ? 2 : 1) * k}"/>`).join("");
+    const names = N.dongs.map((d) => { const [x, y] = M.centroid(d.name); return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="${(11 * z).toFixed(1)}" fill="#253344" stroke="#fff" stroke-width="${(3 * z).toFixed(1)}" paint-order="stroke">${esc(d.name)}</text>`; }).join("");
+    const plan = USES.flatMap((t) => N.runs[t][DEFAULT_BUDGET[t]][2].picks).map((p) => { const [x, y] = P(p.lonlat); return `<circle cx="${x}" cy="${y}" r="${4 * z}" fill="#8A97A6" stroke="#fff" stroke-width="${1.5 * z}"/>`; }).join("");
+    const dim = (t) => (swipe && t !== state.use ? ' opacity=".35"' : "");
+    const sup = N.supply.parking.map((f) => { const [x, y] = P(f.lonlat); return `<rect x="${x - 4 * z}" y="${y - 4 * z}" width="${8 * z}" height="${8 * z}" fill="#fff" stroke="${COLOR.parking}" stroke-width="${2.5 * z}"${dim("parking")}/>`; }).join("")
+      + N.supply.shelter.map((f) => { const [x, y] = P(f.lonlat); return `<circle cx="${x}" cy="${y}" r="${4.5 * z}" fill="#fff" stroke="${COLOR.shelter}" stroke-width="${2.5 * z}"${dim("shelter")}/>`; }).join("");
+    const pin = state.pin ? M.HOUSE(...P(state.pin), 10 * z, "#E0453A", 2 * z) : "";
+    svg.setAttribute("viewBox", `${vb.x.toFixed(1)} ${vb.y.toFixed(1)} ${vb.w.toFixed(1)} ${vb.h.toFixed(1)}`);
+    svg.innerHTML = base + layers + `<g pointer-events="none">${outline}${plan}${sup}${pin}${names}</g>`;
+    placeSwipe();
+    const s = state.use ? T[state.use] : null;
+    $("viewTitle").textContent = !state.pin ? (state.dong ? `${state.dong} · 빈집 위치를 눌러 주세요` : "대구 남구 · 동을 고르거나 빈집 위치를 눌러 주세요")
+      : !ready() ? "남구 안을 눌러 주세요" : swipe ? `가운데 막대를 끌어 지금과 ${s.label}(으)로 바꾼 뒤를 비교하세요` : `${state.res.dong} · 이 자리는 이미 시설이 가까운 곳입니다`;
+    $("legend").innerHTML = (swipe ? `
+      <span><i class="sw" style="background:${C.out};opacity:.75"></i>${s.label}이(가) 멀어 불편한 ${s.target_label}</span>
+      <span><i class="sw" style="background:${C.new};opacity:.7"></i>바꾼 뒤 새로 직선 ${s.radius}m 안에 들어오는 곳</span>`
+      : `<span><i class="sw" style="background:#31577D;opacity:.35"></i>인구가 많은 곳</span>`) + `
+      <span><i class="sw" style="background:#E0453A"></i>내 빈집</span>
+      <span><i class="sw" style="background:#fff;border:2px solid ${COLOR.parking}"></i>기존 주차장</span>
+      <span><i class="sw" style="background:#fff;border:2px solid ${COLOR.shelter};border-radius:50%"></i>기존 공원</span>
+      <span><i class="sw" style="background:#8A97A6;border-radius:50%"></i>구 정비 계획 위치</span>`;
+  }
+  function placeSwipe() {
+    const sw = $("swipe"), v = state.swipe;
+    sw.style.left = (v * 100).toFixed(2) + "%";
+    sw.setAttribute("aria-valuenow", Math.round(v * 100));
+    const rc = $("clipRect"); if (rc) rc.setAttribute("x", (state.vb.x + v * state.vb.w).toFixed(1));
+  }
+  $("swipe").innerHTML = M.KNOB;
+  M.bindSwipe($("swipe"), $("map"), () => state.swipe, (v) => { state.swipe = v; placeSwipe(); });
+
+  function renderAll() { renderHero(); renderUses(); renderReport(); renderSupport(); draw(); bindAI(); share(); }
+  const share = () => M.writeHash(state.pin ? { ll: state.pin.map((v) => v.toFixed(5)).join(","), use: state.use } : { dong: state.dong });
+
+  function zoomTo(name) { state.dong = name || null; state.vb = M.boxOf(state.dong); $("dong").value = state.dong || ""; draw(); share(); }
+  function setPin(ll, use) {
+    state.pin = ll; state.res = evaluate(ll);
+    if (ready()) { state.use = use && USES.includes(use) ? use : state.res.ranked[0].t; if (state.res.dong !== state.dong) { state.dong = state.res.dong; state.vb = M.boxOf(state.dong); $("dong").value = state.dong; } }
+    state.swipe = 0.5; renderAll();
+    if (matchMedia("(max-width:900px)").matches) {
+      const top = $("hero").getBoundingClientRect().top;
+      if (top < 0 || top > innerHeight * 0.6) scrollBy({ top: top - 12, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    }
+  }
+
+  // ── 입력 ──
+  $("dong").innerHTML = `<option value="">남구 전체</option>` + N.dongs.map((d) => `<option>${esc(d.name)}</option>`).join("");
+  $("dong").addEventListener("change", (e) => zoomTo(e.target.value));
+  $("map").addEventListener("click", (e) => { const p = M.svgPoint($("map"), e); setPin(unP(p.x, p.y)); });
   async function search() {
     const q = $("addr").value.trim(); if (!q) return;
     $("addrMsg").textContent = "찾는 중…";
+    const b = M.bounds;
     try {
-      const url = "https://nominatim.openstreetmap.org/search?" + new URLSearchParams({
-        q: q.includes("대구") ? q : "대구 남구 " + q, format: "jsonv2", limit: "1", countrycodes: "kr",
-        viewbox: `${lon0},${lat1},${lon1},${lat0}`, bounded: "1" });
-      const r = await fetch(url, { headers: { "Accept-Language": "ko" } });
-      const js = await r.json();
+      const url = "https://nominatim.openstreetmap.org/search?" + new URLSearchParams({ q: q.includes("대구") ? q : "대구 남구 " + q, format: "jsonv2", limit: "1", countrycodes: "kr", viewbox: `${b.lon0},${b.lat1},${b.lon1},${b.lat0}`, bounded: "1" });
+      const js = await (await fetch(url, { headers: { "Accept-Language": "ko" } })).json();
       if (!js.length) { $("addrMsg").textContent = "찾지 못했습니다. 지도에서 위치를 눌러 주세요."; return; }
       $("addrMsg").textContent = "찾은 위치: " + js[0].display_name.split(",").slice(0, 3).join(",");
       setPin([+js[0].lon, +js[0].lat]);
-    } catch (e) {
-      $("addrMsg").textContent = "이 화면에서는 주소 검색을 쓸 수 없습니다. 동을 고른 뒤 지도에서 위치를 눌러 주세요.";
-    }
+    } catch (e) { $("addrMsg").textContent = "주소 검색을 쓸 수 없습니다. 동을 고른 뒤 지도에서 위치를 눌러 주세요."; }
   }
   $("addrBtn").addEventListener("click", search);
   $("addr").addEventListener("keydown", (e) => { if (e.key === "Enter") search(); });
+  $("copyLink").addEventListener("click", () => M.copyLink($("copyLink"), "이 화면 링크 복사"));
   let lastW = 0;
   new ResizeObserver(() => { const w = $("map").clientWidth; if (Math.abs(w - lastW) > 20) { lastW = w; draw(); } }).observe($("map"));
 
-  // ---------------- AI (ai-client.js: claude.ai는 Claude, 배포 서버는 Gemini) ----------------
+  // ── AI (ai-client.js: 배포 서버는 Gemini) ──
   function payload() {
     const R = state.res;
     return {
@@ -212,40 +242,41 @@
       공공용지효과가작은기준_명: LOW,
       계산하지않은용도: ["운동시설·공용텃밭·녹지공간 (공공용지)", "주거·창작공간·공동이용시설 (리모델링 후 반값 임대)"],
       한계: ["거리는 직선 거리", "정비비는 가정값", "65세 이상 인구와 구역별 빈집은 추정치"],
-      조례근거: [ORD.public, ORD.remodel, ORD.rule],
+      조례근거: [ORD.public, ORD.gu, ORD.remodel, ORD.rule],
     };
-  }  let aiMode = null, busy = false;
+  }
+  let aiMode = null, busy = false;
   if (window.RezipAI) window.RezipAI.ready.then((m) => { aiMode = m; bindAI(); });
   function bindAI() {
-    const box = $("aiBox"); if (!box) return;
-    box.hidden = !aiMode; $("aiOff").hidden = !!aiMode;
-    if (!aiMode || box.dataset.bound) return;
-    box.dataset.bound = "1";
-    $("aiExplain").addEventListener("click", () => ask("explain"));
-    $("aiLetter").addEventListener("click", () => ask("letter"));
-    $("aiCopy").addEventListener("click", async () => {
-      try { await navigator.clipboard.writeText($("aiOut").textContent); $("aiCopy").textContent = "복사됨"; setTimeout(() => ($("aiCopy").textContent = "복사"), 1500); }
-      catch (e) { $("aiCopy").textContent = "복사 안 됨"; }
-    });
+    $("aiBox").hidden = !aiMode; $("aiOff").hidden = !!aiMode;
+    $("aiExplain").disabled = $("aiLetter").disabled = busy || !ready();
+    if (aiMode && !ready()) $("aiStatus").textContent = "빈집 위치를 누르면 쓸 수 있습니다.";
+    else if (aiMode && $("aiStatus").textContent === "빈집 위치를 누르면 쓸 수 있습니다.") $("aiStatus").textContent = "";
   }
+  $("aiExplain").addEventListener("click", () => ask("explain"));
+  $("aiLetter").addEventListener("click", () => ask("letter"));
+  $("aiCopy").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("aiOut").textContent); $("aiCopy").textContent = "복사됨"; } catch (e) { $("aiCopy").textContent = "복사 안 됨"; } setTimeout(() => ($("aiCopy").textContent = "복사"), 1500); });
   async function ask(kind) {
     const AI = window.RezipAI;
-    if (!AI || !aiMode || busy || !state.res) return;
-    busy = true; $("aiExplain").disabled = $("aiLetter").disabled = true; $("aiCopy").hidden = true;
+    if (!AI || !aiMode || busy || !ready()) return;
+    busy = true; bindAI(); $("aiCopy").hidden = true;
     const data = payload(), out = $("aiOut");
     out.hidden = false; out.textContent = ""; $("aiStatus").textContent = "AI가 작성하는 중입니다…";
     try {
       const res = await AI.ask("house." + kind, data, ({ text }) => { out.textContent = text; });
       const bad = AI.unsupported(res.text, data);
       if (bad.length) { out.textContent = ""; out.hidden = true; $("aiStatus").innerHTML = `<span class="ai-bad">근거 없는 숫자(${bad.slice(0, 5).map(esc).join(", ")})가 있어 폐기했습니다.</span> 다시 시도해 주세요.`; }
-      else { out.textContent = res.text; $("aiStatus").innerHTML = `<span class="ai-ok">숫자 검증 통과</span> · 작성: ${esc(res.by)} · 모든 숫자가 계산 결과와 일치합니다${res.truncated ? " (일부 잘림)" : ""}.`; $("aiCopy").hidden = false; }
+      else { out.textContent = res.text; $("aiStatus").innerHTML = `<span class="ai-ok">숫자 검증 통과</span> · 작성: ${esc(res.by)}${res.truncated ? " (일부 잘림)" : ""}`; $("aiCopy").hidden = false; }
     } catch (e) {
       out.hidden = !out.textContent;
       $("aiStatus").textContent = (e && e.code === "rate_limited") ? "요청이 많습니다. 잠시 후 다시 시도해 주세요." : (e && e.message) || "AI 응답을 받지 못했습니다.";
-      if (e && e.code === "not_granted") { aiMode = null; bindAI(); }
-    } finally { busy = false; if ($("aiExplain")) $("aiExplain").disabled = $("aiLetter").disabled = false; }
+      if (e && e.code === "not_granted") aiMode = null;
+    } finally { busy = false; bindAI(); }
   }
 
   $("sources").innerHTML = "출처: " + N.sources.map(esc).join(" · ");
-  draw();
-}
+  const q = M.readHash();
+  const ll = (q.get("ll") || "").split(",").map(Number);
+  if (ll.length === 2 && ll.every(isFinite)) { setPin(ll, q.get("use")); }
+  else { if (q.get("dong") && N.dongs.some((d) => d.name === q.get("dong"))) { state.dong = q.get("dong"); state.vb = M.boxOf(state.dong); $("dong").value = state.dong; } renderAll(); }
+})();
