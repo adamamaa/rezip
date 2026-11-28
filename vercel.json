@@ -2,10 +2,12 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "echo 'no install: static site'",
-  "buildCommand": "rm -rf public && mkdir -p public && cp -R web/. public/ && ls public",
+  "buildCommand": "sh scripts/vercel-build.sh || sh ../scripts/vercel-build.sh",
   "outputDirectory": "public",
   "cleanUrls": true,
   "functions": {
-    "api/explain.js": { "maxDuration": 30 }
+    "api/explain.js": {
+      "maxDuration": 30
+    }
   }
 }
