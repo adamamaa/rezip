@@ -7,6 +7,7 @@
   - 집계구 288개 인구·65세 이상 추정 (SGIS 2024)    data/sgis/namgu_oa.geojson
 
 가정
+  - 목적: 지금 이용권(직선 반경) 밖에 사는 수요 인구 중 새로 이용권에 들어오는 인구를 최대화 (중복 1회).
   - 수요: 주차장 = 총인구, 쉼터·소공원 = 65세 이상 인구. 집계구 인구를 그 안의 100m 격자에 고르게 나눈다.
   - 거리: 직선 거리. OSM 도로망이 연결되면 도보 네트워크 거리로 바꾼다.
   - 후보지: 빈집이 있을 법한 격자. 동별 실제 빈집 수를 SGIS 집계구 단독주택 분포대로 나눈 '추정 빈집'이
@@ -150,7 +151,9 @@ def build_scenario(t: str):
         g = min(1.0, d / (2 * spec["radius"]))  # 부족도: 기존 시설까지 거리 / 기준거리(반경×2)
         gap.append({"g": round(g, 3), "out": d > spec["radius"], "d": d})
         demand = c[spec["target"]]
-        units[f"{t}@{i}"] = DemandUnit(f"{t}@{i}", t, g * demand, demand)
+        # 목적: 지금 이용권(직선 반경) 밖에 사는 수요 인구를 새로 덮는 것 (고전적 MCLP의 '미충족 수요 커버').
+        # 이미 이용권 안에 있는 사람은 가치 0 → 최적화 값 = '새로 이용권에 들어온 인구'
+        units[f"{t}@{i}"] = DemandUnit(f"{t}@{i}", t, demand if d > spec["radius"] else 0.0, demand)
 
     index: dict[tuple[int, int], list[int]] = {}
     for i, c in enumerate(cells):

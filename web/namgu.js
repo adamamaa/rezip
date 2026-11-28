@@ -119,8 +119,8 @@
         .map(([d, n]) => `${esc(d)}${n > 1 ? " ×" + n : ""}`).join(", ");
       return `<tr data-i="${i}" class="${i === 2 ? "best" : ""} ${i === state.view ? "sel" : ""}">
         <td class="title">${esc(r.method)}</td><td data-l="정비 위치 (동)" data-wide>${dongs || "-"}</td>
-        <td class="num" data-l="실제 편익"><b>${ko(r.actual)}</b></td><td class="num" data-l="새로 이용권에 들어온 인구">${ko(r.newly)}명</td>
-        <td class="num" data-l="비용">${ko(r.cost)}만원</td><td class="num" data-l="계산상 점수">${ko(r.naive)}</td></tr>`;
+        <td class="num" data-l="새로 이용권에 들어온 인구 (중복 제외)"><b>${ko(r.newly)}명</b></td>
+        <td class="num" data-l="비용">${ko(r.cost)}만원</td><td class="num" data-l="위치별 단순 합계 (중복 포함)">${ko(r.naive)}명</td></tr>`;
     }).join("");
     [...$("rows").children].forEach((tr) => tr.addEventListener("click", () => { state.view = +tr.dataset.i; renderTable(); renderAdmin(); draw(); }));
   }
@@ -133,11 +133,11 @@
     const order = Object.entries(byDong).sort((x, y) => y[1] - x[1]);
     const head = state.view === 2
       ? [`[지도: ${c.method}] ${s.label} 예산 ${ko(budget())}만원으로 ${c.picks.length}곳을 정비하면, 지금 직선 ${s.radius}m 안에 ${s.label}이(가) 없던 ${s.target_label} ${ko(c.newly)}명이 새로 이용권(직선 ${s.radius}m)에 들어옵니다.`,
-         `빈집이 많은 동부터 정비할 때(${ko(a.newly)}명)보다 ${ko(c.newly - a.newly)}명 많고, 편익은 ${pct(c.actual, a.actual)}% 높습니다.`,
-         b.naive > b.actual ? `위치별 점수만 더하면 ${esc(b.picks[0] ? b.picks[0].dong : "")} 등에 몰려 같은 주민을 여러 번 세게 됩니다 (계산상 ${ko(b.naive)} → 실제 ${ko(b.actual)}).` : ""]
-      : [`[지도: ${sel.method}] 같은 예산으로 ${sel.picks.length}곳을 정비하면 ${s.target_label} ${ko(sel.newly)}명이 새로 이용권(직선 ${s.radius}m)에 들어오고, 편익은 ${ko(sel.actual)}입니다.`,
-         `같은 예산의 RE:ZIP 커버리지 최적화(${ko(c.newly)}명, 편익 ${ko(c.actual)})보다 ${ko(c.newly - sel.newly)}명 적고, 편익은 ${pct(sel.actual, c.actual)}%입니다.`,
-         sel.naive > sel.actual ? `이 방식은 같은 주민을 여러 번 세기 때문에 계산상 점수(${ko(sel.naive)})가 실제 편익(${ko(sel.actual)})보다 큽니다.` : ""];
+         `빈집이 많은 동부터 정비할 때(${ko(a.newly)}명)보다 ${ko(c.newly - a.newly)}명(${pct(c.newly, a.newly)}%) 많습니다.`,
+         b.naive > b.actual ? `위치별 점수만 더하면 ${esc(b.picks[0] ? b.picks[0].dong : "")} 등에 몰려 같은 주민을 여러 번 세게 됩니다 (위치별 합계 ${ko(b.naive)}명 → 실제 ${ko(b.newly)}명).` : ""]
+      : [`[지도: ${sel.method}] 같은 예산으로 ${sel.picks.length}곳을 정비하면 ${s.target_label} ${ko(sel.newly)}명이 새로 이용권(직선 ${s.radius}m)에 들어옵니다.`,
+         `같은 예산의 RE:ZIP 커버리지 최적화(${ko(c.newly)}명)보다 ${ko(c.newly - sel.newly)}명(${pct(sel.newly, c.newly)}%) 적습니다.`,
+         sel.naive > sel.newly ? `이 방식은 같은 주민을 여러 번 세기 때문에 위치별 합계(${ko(sel.naive)}명)가 실제 인구(${ko(sel.newly)}명)보다 큽니다.` : ""];
     const lines = [
       ...head,
       "",
@@ -402,7 +402,7 @@
     const key = state.type + "_out_pop";
     return {
       지역: "대구광역시 남구", 시설유형: s.label, 이용반경_직선_m: s.radius, 수요: s.target_label, 정비1곳_가정비용_만원: s.cost, 예산_만원: budget(),
-      방식비교: [a, b, c].map((r) => ({ 방식: r.method, 정비위치수: r.picks.length, 비용_만원: r.cost, 실제편익: r.actual, 계산상점수: r.naive, 새로이용권에들어온인구: r.newly })),
+      방식비교: [a, b, c].map((r) => ({ 방식: r.method, 정비위치수: r.picks.length, 비용_만원: r.cost, 위치별단순합계_중복포함: r.naive, 새로이용권에들어온인구: r.newly })),
       RE_ZIP_추천_동별: byDong,
       RE_ZIP_개선율_빈집많은동부터대비_퍼센트: a.actual > 0 ? Math.round((c.actual / a.actual - 1) * 100) : 0,
       RE_ZIP_추가인구_빈집많은동부터대비: c.newly - a.newly,
