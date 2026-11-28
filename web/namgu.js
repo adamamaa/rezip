@@ -149,6 +149,7 @@
     $("explain").textContent = lines.join("\n");
     renderBeforeAfter();
     renderCurve();
+    renderGoals();
 
     const key = state.type + "_out_pop";
     const rows = [...N.dongTable].sort((x, y) => y[key] - x[key]);
@@ -252,6 +253,21 @@
       })();
   }
   new ResizeObserver(() => { if (state.role === "admin") renderCurve(); }).observe($("curveFig") || document.body);
+
+
+  // ---------------- 목표 달성형: 이용권 밖 주민의 X%를 넣는 최소 정비 곳수 ----------------
+  function renderGoals() {
+    const box = $("goalRows"); if (!box || !N.goals) return;
+    const t = state.type, s = T[t], G = N.goals[t], b = budget();
+    $("goalSub").textContent = `${s.label} · 지금 이용권(직선 ${s.radius}m) 밖 ${s.target_label} ${ko(G.total_out)}명 중`;
+    box.innerHTML = G.goals.map((g) => g.feasible
+      ? `<tr class="${g.cost <= b && (!G.goals.find((h) => h.feasible && h.frac > g.frac && h.cost <= b)) ? "goal-hit" : ""}"><td>${Math.round(g.frac * 100)}% 이상</td><td class="num">${g.sites}곳</td><td class="num">${ko(g.cost)}만원</td><td class="num">${ko(g.newly)}명</td></tr>`
+      : `<tr><td>${Math.round(g.frac * 100)}% 이상</td><td class="num" colspan="3">후보구역만으로는 불가능</td></tr>`).join("");
+    const reach = G.goals.filter((g) => g.feasible && g.cost <= b).pop();
+    $("goalNote").textContent = `후보구역을 모두 정비해도 최대 ${Math.round(G.max_frac * 100)}%(${ko(G.max_reachable)}명)까지만 닿습니다. `
+      + (reach ? `현재 예산 ${ko(b)}만원으로는 ${Math.round(reach.frac * 100)}% 목표까지 달성할 수 있습니다(노란 줄).` : `현재 예산으로는 ${Math.round(G.goals[0].frac * 100)}% 목표도 어렵습니다.`)
+      + ` 이 표는 '새로 이용권에 들어오는 인구'를 기준으로 최소 곳수를 계산한 부분 커버링 모형입니다.`;
+  }
 
   function renderOwner() {
     const r = dongRow(state.ownerDong);

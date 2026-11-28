@@ -271,6 +271,7 @@ def export_web(path: Path):
                    "ix": int(c["x"] // CELL_M), "iy": int(c["y"] // CELL_M),
                    "o": {t: int(scns[t].extra["gap"][i]["out"]) for t in TYPES}, "g": {t: scns[t].extra["gap"][i]["g"] for t in TYPES}} for i, c in enumerate(cells)],
         "runs": runs,
+        "goals": {t: goal_analysis(scn) for t, scn in scns.items()},
         "sources": ["행정동 경계 © OpenStreetMap contributors (ODbL)", "남구 동별 빈집 현황 (data.go.kr 15114199, 2025.6.1)",
                     "전국주차장정보표준데이터 (data.go.kr 15012896)", "전국도시공원정보표준데이터 (data.go.kr)",
                     "집계구·행정동 인구, 집계구 단독주택 수 (통계지리정보서비스 SGIS, 2024)"],
@@ -278,3 +279,50 @@ def export_web(path: Path):
     path.write_text("// python -m rezip namgu-export 으로 생성됨. 직접 수정하지 마세요.\nwindow.NAMGU = "
                     + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8")
     print(f"written {path} ({path.stat().st_size:,} bytes)")
+
+
+# ---- 목표 달성형 (GRI 2022처럼 목표 접근성을 정하고 필요한 공급량을 찾는다) -------------
+GOAL_FRACS = [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
+
+
+def goal_analysis(scn: Scenario, fracs=GOAL_FRACS, time_limit: float = 30):
+    """지금 이용권 밖에 사는 수요 인구의 frac 이상을 새로 이용권에 넣는 최소 정비 곳수 (부분 커버링 문제).
+
+    최소화: Σ x_j  /  조건: Σ D_i·y_i ≥ frac·Σ D_i (i: 지금 이용권 밖 격자),  y_i ≤ Σ_{j가 i를 덮음} x_j
+    """
+    from ortools.sat.python import cp_model
+    t, cells, gap = scn.extra["type"], scn.extra["cells"], scn.extra["gap"]
+    tgt = TYPES[t]["target"]
+    out = [i for i in range(len(cells)) if gap[i]["out"] and cells[i][tgt] > 0]
+    total = sum(cells[i][tgt] for i in out)
+    covering: dict[int, list] = {}
+    for o in scn.options:
+        for u in o.covers:
+            i = int(u.split("@")[1])
+            if gap[i]["out"]:
+                covering.setdefault(i, []).append(o)
+    reachable = sum(cells[i][tgt] for i in covering)          # 후보를 모두 정비해도 닿는 최대치
+    res = {"total_out": round(total), "max_reachable": round(reachable), "max_frac": round(reachable / total, 3) if total else 0, "goals": []}
+    for f in fracs:
+        need = f * total
+        if need > reachable + 1e-6:
+            res["goals"].append({"frac": f, "feasible": False})
+            continue
+        m = cp_model.CpModel()
+        x = {o.candidate: m.NewBoolVar(o.candidate) for o in scn.options}
+        y = {i: m.NewBoolVar(f"y{i}") for i in covering}
+        for i, os_ in covering.items():
+            m.Add(y[i] <= sum(x[o.candidate] for o in os_))
+        m.Add(sum(round(cells[i][tgt] * 100) * y[i] for i in covering) >= math.ceil(need * 100))
+        m.Minimize(sum(x.values()))
+        sol = cp_model.CpSolver(); sol.parameters.max_time_in_seconds = time_limit; sol.parameters.num_workers = 8
+        st = sol.Solve(m)
+        if st not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+            res["goals"].append({"frac": f, "feasible": False}); continue
+        picks = [o for o in scn.options if sol.Value(x[o.candidate])]
+        cov = set().union(*[o.covers for o in picks])
+        newly = sum(scn.units[u].population for u in cov if gap[int(u.split("@")[1])]["out"])
+        res["goals"].append({"frac": f, "feasible": True, "sites": len(picks), "cost": len(picks) * TYPES[t]["cost"],
+                             "newly": round(newly), "optimal": st == cp_model.OPTIMAL,
+                             "dongs": sorted({cells[int(o.candidate[1:])]["dong"] for o in picks})})
+    return res

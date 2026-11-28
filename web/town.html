@@ -159,6 +159,8 @@
   .curve-legend { display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:var(--muted); }
   .curve-legend span { display:inline-flex; align-items:center; gap:6px; }
   .curve-legend i { width:14px; height:3px; border-radius:2px; display:inline-block; }
+  table.goal td, table.goal th { padding:6px 8px; }
+  tr.goal-hit td { background:var(--hl); }
 </style>
 </head>
 <body>
@@ -231,6 +233,9 @@
         <div class="ba-legend"><span><i class="b"></i>정비 전</span><span><i class="a"></i>정비 후</span><span class="hint">이용권 밖 수요 인구 (명)</span></div>
         <div id="beforeAfter"></div>
         <p class="hint" id="baTotal"></p>
+        <h2 style="margin-top:18px">목표 달성형 <span class="hint" style="font-weight:normal" id="goalSub"></span></h2>
+        <div class="tablewrap"><table class="goal"><thead><tr><th>목표</th><th class="num">최소 정비</th><th class="num">필요 예산</th><th class="num">새로 이용권에 들어온 인구</th></tr></thead><tbody id="goalRows"></tbody></table></div>
+        <p class="hint" id="goalNote"></p>
         <h2 style="margin-top:18px">동별 현황 <span class="hint" style="font-weight:normal">이용권 밖 인구 많은 순</span></h2>
         <div style="overflow-x:auto"><table>
           <thead><tr><th>동</th><th class="num">빈집 <span style="font-weight:400">(등급)</span></th><th class="num">인구</th><th>이용권 밖 인구</th><th class="num">후보구역</th></tr></thead>
