@@ -24,7 +24,7 @@
   // 첫 화면 숫자 한 줄 (쉼터 기준 고정)
   (function heroStat() {
     const t = "shelter", s = T[t], r = RUN[t], tot = M.TOTAL[t], out = M.OUT[t];
-    $("stat").innerHTML = `<span class="q">빈집 ${r.picks.length}곳을 ${esc(s.label)}(으)로 바꾸면 · ${esc(s.label)}이 직선 ${s.radius}m 안인 ${esc(s.target_label)}</span>
+    $("stat").innerHTML = `<span class="q">후보구역 ${r.picks.length}곳을 ${esc(s.label)}(으)로 정비하면 · ${esc(s.label)}이 직선 ${s.radius}m 안인 ${esc(s.target_label)}</span>
       <span class="n"><b>${pct(1 - out / tot)}</b><span aria-hidden="true">→</span><b class="to">${pct(1 - (out - r.newly) / tot)}</b></span>`;
   })();
 

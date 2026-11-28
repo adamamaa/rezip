@@ -1,4 +1,4 @@
-// 우리 동네 (지역 주민): 우리 집에서 주차장·공원이 직선 반경 안에 있는지, 구 정비 계획 후 무엇이 달라지는지.
+// 우리 동네 (지역 주민): 우리 집에서 주차장·공원이 직선 반경 안에 있는지, RE:ZIP 추천대로 정비하면 무엇이 달라지는지.
 (function () {
   "use strict";
   const M = window.RezipMap, N = M.N, T = N.types, { P, unP, distM, ko, esc, m10, C, COLOR } = M;
@@ -54,7 +54,7 @@
     $("hero").innerHTML = `<div style="grid-column:1/-1"><div class="eyebrow">${esc(I.dong)} · 우리 집에서 직선 거리로</div>
       <div class="status" style="margin-top:8px">${Object.entries(T).map(([k, sp]) => { const u = I.per[k];
         const cls = u.now ? "yes" : u.after ? "new" : "no";
-        const v = u.now ? "있어요" : u.after ? "정비 후 생겨요" : "멀어요";
+        const v = u.now ? "있어요" : u.after ? "추천대로 정비하면 생겨요" : "멀어요";
         const line = u.now ? `${esc(u.ex.f.name)} · 약 ${m10(u.ex.d)}` : `가장 가까운 곳: ${esc(u.ex.f.name)} · 약 ${m10(u.ex.d)}`;
         const after = u.after ? `<div class="hint" style="color:var(--new)">${esc(u.pl.p.dong)}에 정비되면 약 ${m10(u.pl.d)}</div>` : "";
         return `<div class="st ${cls}"><div class="k"><i class="sw" style="background:${COLOR[k]}"></i>${sp.label} · 직선 ${sp.radius}m 안</div><div class="v">${v}</div><div class="hint">${line}</div>${after}</div>`; }).join("")}</div></div>`;
@@ -110,7 +110,7 @@
     svg.innerHTML = `<defs><clipPath id="clipAfter"><rect id="clipRect" x="${cx.toFixed(1)}" y="${vb.y - 10}" width="${vb.w * 2}" height="${vb.h + 20}"/></clipPath></defs>`
       + base + `<g>${before}</g><g clip-path="url(#clipAfter)">${base}${after}</g><g pointer-events="none">${outline}${sup}${home}${names}</g>`;
     placeSwipe();
-    $("viewTitle").textContent = state.home ? `우리 집 주변 ${s.label} · 가운데 막대를 끌어 정비 계획 전·후 비교` : `${s.label}이(가) 먼 곳 · 지도에서 우리 집을 눌러 주세요`;
+    $("viewTitle").textContent = state.home ? `우리 집 주변 ${s.label} · 가운데 막대를 끌어 추천 정비 전·후 비교` : `${s.label}이(가) 먼 곳 · 지도에서 우리 집을 눌러 주세요`;
     $("legend").innerHTML = `
       <span><i class="sw" style="background:${C.out};opacity:.75"></i>${s.label}이(가) 직선 ${s.radius}m 밖인 ${s.target_label}</span>
       <span><i class="sw" style="background:${C.new};opacity:.7"></i>정비 후 새로 직선 ${s.radius}m 안</span>

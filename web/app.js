@@ -54,7 +54,7 @@
     const over = c.picks.filter((o) => o.cost > SUPPORT_CAP).map((o) => cand(o.candidate).label);
     const items = [
       `조합: ${c.picks.map((o) => `${cand(o.candidate).label} ${L[o.type]}`).join(", ")} (${ko(c.cost)}만원)`,
-      `각 빈집을 빼면 줄어드는 혜택: ${marg.map(({ o, m }) => `${o.candidate} ${ko(m)}점`).join(", ")}. 모두 조합에 꼭 필요한 자리입니다.`,
+      `각 빈집을 빼면 줄어드는 혜택: ${marg.map(({ o, m }) => `${o.candidate} ${ko(m)}점`).join(", ")}. 빼면 모두 혜택이 줄어드는, 조합에 기여하는 자리입니다.`,
       ...(over.length ? [`${over.join(", ")}은(는) 철거 지원 상한(보도 기준 ${ko(SUPPORT_CAP)}만원)을 넘어 별도 재원이 필요합니다.`] : []),
       "실제 조례: 공공용지 제공 기간은 대구시 조례 1년 이상, 남구 조례 3년 이상이며, 지원 금액은 시장·구청장이 정합니다.",
     ];
