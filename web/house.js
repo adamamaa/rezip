@@ -86,6 +86,7 @@
         <span class="oh"><span class="on2"><i class="sw" style="background:${COLOR[u.t]}"></i>${s.label}${u.t === best && !low() ? ' <span class="pill">추천</span>' : ""}</span><span class="ov">${ko(u.net)}<small>명</small></span></span>
         <span class="obar"><i style="width:${(u.net / max * 100).toFixed(1)}%;background:${COLOR[u.t]}"></i></span>
         <span class="od">직선 ${s.radius}m 안에 새로 생기는 ${s.target_label} · 정비비 ${ko(s.cost)}만원(가정)</span>
+        ${u.t === "parking" ? `<span class="od">남구 대명2동 '안심 주차장' 모델 (남구청·남부경찰서, 2026.10)</span>` : ""}
         ${u.overlap > 0 ? `<span class="od warn">구 정비 계획(${esc(u.plan.dong)}, 약 ${m10(u.plan.d)})과 ${ko(u.overlap)}명 겹침 → 뺀 값</span>` : ""}
         ${u.already ? `<span class="od">기존 ${s.label}이(가) 이미 ${m10(u.near.d)} 거리에 있음</span>` : ""}</button>`; }).join("");
   }
@@ -120,11 +121,15 @@
 
   // ── 지원 제도 (추천에 따라 순서) ──
   function renderSupport() {
-    const pub = `<li><b>철거 후 공공용지로 제공</b> (주차장·쉼터·운동시설·텃밭·녹지): 정비비용 일부 지원. 제공 기간 조건이 <b>대구시 조례는 1년 이상</b>(제31조1항7호), <b>남구 조례는 3년 이상</b>(제5조1항3호)으로 다릅니다.</li>`;
+    const pub = `<li><b>철거 후 공공용지로 제공</b> (주차장·쉼터·운동시설·텃밭·녹지): 정비비용 일부 지원</li>`;
     const rem = `<li><b>리모델링 후 임대</b>: 주변 시세의 반값으로 3년 이상 주거·창작공간·공동이용시설 등으로 임대하면 개량비용 일부 지원 (대구시 제31조1항8호, 남구 제5조1항4호)</li>`;
-    $("support").innerHTML = `<h2>소유자 지원 제도</h2><ul class="info">${low() ? rem + pub : pub + rem}
+    $("support").innerHTML = `<h2>소유자 지원 제도</h2>
+      <div class="cmpbox"><div><span class="pill gray">대구시 지원</span><div style="margin:4px 0 2px"><b>1년 이상</b> 공공용지 제공</div><div class="hint">제31조1항7호 · 2026년 개정으로 3년→1년, 1곳당 최대 3천만원 (<a href="https://www.segye.com/newsView/20260707510760" target="_blank" rel="noopener">보도 기준</a>)</div></div>
+        <div><span class="pill warn">남구 지원</span><div style="margin:4px 0 2px"><b>3년 이상</b> 공공용지 제공</div><div class="hint">남구 조례 제5조1항3호 (2021.3.10 시행본) · 대구시 개정 내용이 아직 반영되지 않음</div></div></div>
+      <ul class="info" style="margin-top:10px">${low() ? rem + pub : pub + rem}
       <li>동의한 내용을 지키지 않으면 지원금을 돌려줘야 합니다 (대구시 제31조4항, 남구 제5조2항).</li>
-      <li>지원 금액·기준은 시장·구청장이 따로 정합니다. 남구청에 확인하세요.</li></ul>
+      <li>어느 지원을 받는지, 지원 금액·기준은 남구청에 확인하세요.</li></ul>
+      <div class="note"><b>남구 사례</b> · 대명2동: 남구청과 남부경찰서가 방치된 빈집 3곳을 철거하고 태양광 조명·비상벨을 단 <b>안심 주차장</b>을 만들었습니다 (2026.10, <a href="https://www.kbmaeil.com/article/20261025500003" target="_blank" rel="noopener" style="color:var(--head)">보도</a>).</div>
       <div class="lawref" style="margin-top:10px">원문: <a href="https://www.law.go.kr/LSW/ordinInfoP.do?ordinSeq=2181447" target="_blank" rel="noopener">대구광역시 빈집 및 소규모주택 정비 조례</a> (2026.10.30 시행) · <a href="https://www.law.go.kr/LSW/ordinInfoP.do?ordinSeq=1578305" target="_blank" rel="noopener">남구 빈집 정비 및 활용에 관한 조례</a> (2021.3.10 시행)</div>`;
   }
 

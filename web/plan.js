@@ -118,7 +118,7 @@
     const t = state.type, s = T[t], bs = N.budgets[t], b = budget();
     [...$("type").children].forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.v === t)));
     $("type").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.v === t));
-    $("typeHint").textContent = `이용권 직선 ${s.radius}m · 수요: ${s.target_label} · 1곳 정비비 ${ko(s.cost)}만원(가정)`;
+    $("typeHint").textContent = `이용권 직선 ${s.radius}m · 수요: ${s.target_label} · 1곳 정비비 ${ko(s.cost)}만원(가정)${t === "parking" ? " · 남구 대명2동 '안심 주차장' 모델" : ""}`;
     const r = $("budget"); r.max = bs.length - 1; r.value = state.bi[t];
     r.style.setProperty("--p", (state.bi[t] / (bs.length - 1) * 100) + "%");
     r.setAttribute("aria-valuetext", ko(b) + "만원");
@@ -396,8 +396,8 @@
     $("contacts").innerHTML = order.length ? order.map(([d, v]) => `<li><button type="button" data-d="${esc(d)}"><b>${esc(d)}</b><span class="hint">후보구역 ${v.n}곳 · 주변 추정 빈집 ${v.vac.toFixed(1)}호 · 동 전체 빈집 ${dongRow(d).vacant}호</span></button></li>`).join("")
       : `<li class="hint">이 예산으로는 정비 위치가 없습니다.</li>`;
     $("contacts").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => pickDong(b.dataset.d)));
-    $("contactNote").innerHTML = `후보구역은 실제 빈집 위치가 아니라 <b>빈집이 있으면 정비 효과가 큰 구역</b>입니다. 현장에서 빈집을 확인한 뒤 소유자에게 ${esc(s.label)} 등 공공용지 제공을 안내합니다.<br>
-      공공용지 제공 기간: 대구시 조례 제31조1항7호는 <b>1년 이상</b>, 남구 조례 제5조1항3호는 <b>3년 이상</b>. 어느 지원을 받는지 남구청 확인이 필요합니다.`;
+    $("contactNote").innerHTML = `후보구역은 실제 빈집 위치가 아니라 <b>빈집이 있으면 정비 효과가 큰 구역</b>입니다. 현장에서 빈집을 확인한 뒤 소유자(상속권자)를 찾아 ${esc(s.label)} 등 공공용지 제공을 안내합니다. 남구 대명2동 안심 주차장 사업도 상속권자를 찾는 데 가장 오래 걸렸습니다 (<a href="https://www.kbmaeil.com/article/20261025500003" target="_blank" rel="noopener" style="color:var(--head)">2026.10 보도</a>).<br>
+      공공용지 제공 기간: <b>대구시 조례 1년 이상</b>(제31조1항7호, 2026년 3년→1년 개정, 1곳당 최대 3천만원 · <a href="https://www.segye.com/newsView/20260707510760" target="_blank" rel="noopener" style="color:var(--head)">보도 기준</a>), <b>남구 조례 3년 이상</b>(제5조1항3호, 2021년 시행본). 남구 조례 정비와 어느 지원을 적용할지 확인이 필요합니다.`;
   }
 
   // ── CSV · 링크 ──

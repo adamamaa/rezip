@@ -141,3 +141,11 @@ header.topnav nav a { display:flex; align-items:center; padding:0 12px; color:va
 header.topnav nav a:hover, header.topnav nav a:focus-visible { color:var(--navy); outline:none; }
 header.topnav nav a[aria-current=page] { color:var(--head); border-bottom-color:var(--head); }
 @media (max-width:640px) { header.topnav { padding:0 10px; height:52px; } header.topnav .where { display:none; } header.topnav nav a { padding:0 8px; font-size:13px; } }
+
+/* 대구시·남구 지원 비교 */
+.cmpbox { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.cmpbox > div { border:1px solid var(--line); border-radius:8px; padding:9px 10px; font-size:13px; line-height:1.5; }
+.cmpbox .pill { margin-right:4px; }
+.cmpbox b { font-size:15px; }
+.cmpbox .hint a { color:var(--head); }
+@media (max-width:420px) { .cmpbox { grid-template-columns:1fr; } }
