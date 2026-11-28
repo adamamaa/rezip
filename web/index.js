@@ -18,22 +18,15 @@
   }
 
   function renderStat() {
-    const t = state.type, s = T[t], r = RUN[t], tot = M.TOTAL[t], out = M.OUT[t];
-    const a = 1 - out / tot, b = 1 - (out - r.newly) / tot;
-    [...$("type").children].forEach((x) => { x.classList.toggle("on", x.dataset.v === t); x.setAttribute("aria-pressed", String(x.dataset.v === t)); });
-    $("q").textContent = `남구 ${s.target_label} 중 ${s.label}이(가) 직선 ${s.radius}m 안에 있는 사람`;
-    $("from").textContent = pct(a); $("to").textContent = pct(b);
-    $("delta").textContent = `+${(Math.round((b - a) * 1000) / 10).toFixed(1)}%p`;
-    const segs = [tot - out, r.newly, out - r.newly];
-    [...$("bar").children].forEach((el, k) => (el.style.width = (segs[k] / tot * 100).toFixed(2) + "%"));
-    $("bar").setAttribute("aria-label", `이미 이용권 안 ${ko(segs[0])}명, 정비로 새로 들어옴 ${ko(segs[1])}명, 여전히 밖 ${ko(segs[2])}명`);
-    $("legend").innerHTML = [["in", "이미 안", segs[0]], ["new", "정비로 새로", segs[1]], ["out", "여전히 밖", segs[2]]]
-      .map(([k, l, v]) => `<span><i class="sw" style="background:${C[k]}"></i>${l} <b>${ko(v)}명</b></span>`).join("");
-    $("foot").innerHTML = `빈집 자리 <b>${r.picks.length}곳</b>을 ${esc(s.label)}(으)로 정비하면(정비비 ${ko(r.cost)}만원, 가정값), ${esc(s.target_label)} <b>${ko(r.newly)}명</b>이 새로 직선 ${s.radius}m 안에 들어옵니다. <a href="plan.html#type=${t}&budget=${DEFAULT_BUDGET[t]}" style="color:var(--head)">계산 보기 →</a>`;
-    const a0 = N.runs[t][DEFAULT_BUDGET[t]][0];
-    $("pvPlan").innerHTML = `${esc(s.label)} 예산 ${budgetTxt(DEFAULT_BUDGET[t])}이면 <strong>${ko(r.newly)}명</strong> · 빈집 많은 동부터 정비할 때보다 ${ko(r.newly - a0.newly)}명 많음`;
-    $("glanceSub").textContent = `${s.label} 기준 · 가운데 막대를 끌어 정비 전·후를 비교하고, 동을 누르면 요약이 나옵니다`;
+    [...$("type").children].forEach((x) => { x.classList.toggle("on", x.dataset.v === state.type); x.setAttribute("aria-pressed", String(x.dataset.v === state.type)); });
+    $("glanceSub").textContent = "막대를 끌어 정비 전·후 비교 · 동을 누르면 요약";
   }
+  // 첫 화면 숫자 한 줄 (쉼터 기준 고정)
+  (function heroStat() {
+    const t = "shelter", s = T[t], r = RUN[t], tot = M.TOTAL[t], out = M.OUT[t];
+    $("stat").innerHTML = `<span class="q">빈집 ${r.picks.length}곳을 ${esc(s.label)}(으)로 바꾸면 · ${esc(s.label)}이 직선 ${s.radius}m 안인 ${esc(s.target_label)}</span>
+      <span class="n"><b>${pct(1 - out / tot)}</b><span aria-hidden="true">→</span><b class="to">${pct(1 - (out - r.newly) / tot)}</b></span>`;
+  })();
 
   function draw() {
     const t = state.type, s = T[t], tg = s.target, svg = $("map");

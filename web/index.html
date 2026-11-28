@@ -6,63 +6,38 @@
 <title>RE:ZIP AI · 대구 남구</title>
 <link rel="stylesheet" href="rezip.css">
 <style>
-  header { position:sticky; top:0; z-index:6; }
-  .hero { background:linear-gradient(135deg,#31577D,#253344); color:#fff; padding:clamp(28px,5vw,52px) max(4vw,16px) clamp(64px,8vw,96px); }
-  .hero-in { max-width:1200px; margin:0 auto; display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:32px; align-items:center; }
-  .hero .eyebrow { color:rgba(255,255,255,.75); }
-  .hero h2 { margin:6px 0 12px; font-size:clamp(30px,4.6vw,46px); line-height:1.12; font-weight:800; letter-spacing:-.5px; }
-  .hero p.lead { margin:0; max-width:560px; font-size:16px; opacity:.92; line-height:1.65; }
-  .hero .cta { display:flex; gap:10px; flex-wrap:wrap; margin-top:20px; }
-  .hero .cta a { background:#fff; color:var(--head); border-color:#fff; font-weight:700; min-height:44px; padding:8px 18px; }
-  .hero .cta a.ghost { background:transparent; color:#fff; border-color:rgba(255,255,255,.6); font-weight:600; }
-  .statcard { background:#fff; color:var(--navy); border-radius:14px; padding:18px; box-shadow:0 12px 30px rgba(0,0,0,.25); }
-  .statcard .seg { margin-bottom:12px; }
-  .statcard .q { color:var(--muted); font-size:14px; }
-  .nums { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin:4px 0 10px; }
-  .nums .from { font-size:26px; color:var(--muted); font-weight:600; font-variant-numeric:tabular-nums; }
-  .nums .to { font-size:46px; font-weight:800; color:var(--new); line-height:1; font-variant-numeric:tabular-nums; }
-  .nums .delta { background:#E6EFFA; color:var(--new); font-weight:700; border-radius:999px; padding:2px 10px; font-size:14px; }
-  .stackbar { display:flex; height:14px; border-radius:7px; overflow:hidden; background:var(--light); }
-  .stackbar i { display:block; height:100%; transition:width .35s ease; }
-  .stackbar i + i { box-shadow:inset 2px 0 0 #fff; }
-  .stack-legend { display:flex; gap:12px; flex-wrap:wrap; margin-top:8px; font-size:12px; color:var(--muted); }
-  .stack-legend span { display:inline-flex; align-items:center; gap:5px; }
-  .stack-legend b { color:var(--navy); font-variant-numeric:tabular-nums; }
-  .statcard .foot { margin-top:12px; font-size:13px; line-height:1.6; border-top:1px solid var(--line); padding-top:10px; }
-
-  .wrap { max-width:1200px; margin:-48px auto 0; padding:0 max(4vw,14px) 28px; position:relative; }
-  .roles { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
-  a.role { display:flex; flex-direction:column; gap:6px; background:#fff; border:1px solid var(--line); border-radius:12px; padding:18px; color:var(--navy); text-decoration:none; box-shadow:0 6px 18px rgba(37,51,68,.1); }
-  a.role:hover, a.role:focus-visible { border-color:var(--accent); outline:none; box-shadow:0 8px 22px rgba(49,87,125,.2); }
-  a.role.main { border:2px solid var(--accent); padding:17px; }
-  a.role .who { font-size:13px; color:var(--muted); }
-  a.role b { font-size:19px; }
-  a.role .q { font-size:14px; color:#3A4859; line-height:1.55; }
-  a.role .preview { margin-top:6px; background:var(--light); border-radius:8px; padding:9px 11px; font-size:13px; }
-  a.role .preview strong { font-size:18px; font-variant-numeric:tabular-nums; color:var(--new); }
-  a.role .go { margin-top:auto; padding-top:6px; color:var(--head); font-weight:700; font-size:14px; }
-
-  .section-title { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin:32px 0 12px; }
+  header { background:transparent; border-bottom:0; }
+  .hero { max-width:960px; margin:0 auto; padding:clamp(40px,9vh,96px) max(5vw,18px) 24px; text-align:center; }
+  .hero .eyebrow { font-size:14px; color:var(--muted); }
+  .hero h2 { margin:10px 0 18px; font-size:clamp(32px,5.4vw,56px); line-height:1.12; font-weight:800; letter-spacing:-1px; }
+  .hero .stat { display:flex; flex-direction:column; align-items:center; gap:4px; font-size:15px; color:var(--muted); }
+  .hero .stat .n { display:inline-flex; align-items:baseline; gap:12px; color:var(--muted); font-size:22px; }
+  .hero .stat b { font-size:clamp(28px,3.4vw,36px); color:var(--muted); font-weight:700; font-variant-numeric:tabular-nums; }
+  .hero .stat b.to { color:var(--new); }
+  .tiles { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; max-width:960px; margin:36px auto 0; padding:0 max(5vw,18px); }
+  a.tile { display:flex; flex-direction:column; gap:4px; background:#fff; border:1px solid var(--line); border-radius:14px; padding:22px 20px; color:var(--navy); text-decoration:none; text-align:left; transition:border-color .15s, box-shadow .15s, transform .15s; }
+  a.tile:hover, a.tile:focus-visible { border-color:var(--accent); outline:none; box-shadow:0 10px 24px rgba(49,87,125,.14); transform:translateY(-2px); }
+  a.tile .who { font-size:13px; color:var(--muted); }
+  a.tile b { font-size:20px; display:flex; justify-content:space-between; align-items:center; gap:10px; white-space:nowrap; }
+  a.tile b::after { content:"→"; color:var(--head); font-size:18px; }
+  a.tile.main { border:2px solid var(--head); padding:21px 19px; }
+  .first { min-height:calc(100svh - 64px); display:flex; flex-direction:column; justify-content:center; padding-bottom:24px; }
+  .hero { padding-top:0 !important; }
+  .down { display:block; width:max-content; margin:40px auto 0; color:var(--muted); font-size:13px; text-decoration:none; }
+  .down:hover, .down:focus-visible { color:var(--head); }
+  .more { max-width:1200px; margin:24px auto 0; padding:0 max(4vw,14px) 28px; }
+  .section-title { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:0 0 12px; }
   .section-title h2 { margin:0; font-size:20px; }
+  .section-title .seg { flex:0 0 240px; }
   .glance { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:16px; align-items:start; }
   .glance .mapfig { max-width:none; }
   .dongcard .big { font-size:15px; margin:10px 0; line-height:1.6; }
   .dongcard .big b { font-size:22px; font-variant-numeric:tabular-nums; }
   .dongcard .links { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
-  table.src { width:100%; border-collapse:collapse; font-size:13px; }
-  table.src th { text-align:left; color:var(--muted); font-weight:600; padding:6px 8px; border-bottom:2px solid var(--line); white-space:nowrap; }
-  table.src td { padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
-  table.src td.d { white-space:nowrap; font-variant-numeric:tabular-nums; }
-  .links2 { display:flex; gap:14px; flex-wrap:wrap; margin-top:12px; font-size:13px; }
-  .links2 a { color:var(--head); }
-  @media (max-width:900px) {
-    .hero-in { grid-template-columns:1fr; gap:22px; }
-    .roles { grid-template-columns:1fr; }
-    .glance { grid-template-columns:1fr; }
-    .nums .to { font-size:40px; }
-    .wrap { margin-top:-40px; }
-    table.src .opt { display:none; }
-  }
+  .fine { max-width:1200px; margin:0 auto; padding:0 max(4vw,14px); color:var(--muted); font-size:12px; line-height:1.7; text-align:center; }
+  .fine a { color:var(--head); }
+  @media (max-width:900px) { .first { min-height:auto; padding-top:28px; } .down { display:none; } .tiles { grid-template-columns:1fr; gap:10px; margin-top:28px; } a.tile { padding:16px 18px; } .glance { grid-template-columns:1fr; } .more { margin-top:48px; } }
+  @media (prefers-reduced-motion:reduce) { a.tile { transition:none; } a.tile:hover { transform:none; } }
 </style>
 </head>
 <body>
@@ -75,51 +50,23 @@
   <a class="btn" href="town.html"><span class="long">우리 동네</span><span class="short">동네</span></a>
 </header>
 
+<div class="first">
 <section class="hero">
-  <div class="hero-in">
-    <div>
-      <div class="eyebrow">RE:ZIP AI · 대구 남구 · 실제 공공데이터</div>
-      <h2>비어 있는 집을,<br>동네에 필요한 공간으로.</h2>
-      <p class="lead">남구 실제 인구·시설·빈집 데이터로, 빈집을 주차장이나 쉼터로 바꿀 때 <b>지금 시설이 먼 주민이 가장 많이 혜택을 보는 자리</b>를 계산합니다.</p>
-      <div class="cta"><a class="btn" href="house.html">내 빈집 확인하기</a><a class="btn ghost" href="plan.html">구 전체 정비 계획</a></div>
-    </div>
-    <div class="statcard" aria-live="polite">
-      <div class="seg" id="type" role="group" aria-label="시설"></div>
-      <div class="q" id="q"></div>
-      <div class="nums"><span class="from" id="from"></span><span aria-hidden="true">→</span><span class="to" id="to"></span><span class="delta" id="delta"></span></div>
-      <div class="stackbar" id="bar" role="img"><i style="background:var(--in)"></i><i style="background:var(--new)"></i><i style="background:var(--out)"></i></div>
-      <div class="stack-legend" id="legend"></div>
-      <div class="foot" id="foot"></div>
-    </div>
-  </div>
+  <div class="eyebrow">대구 남구 빈집 활용 · 실제 공공데이터</div>
+  <h2>비어 있는 집을,<br>동네에 필요한 공간으로.</h2>
+  <div class="stat" id="stat"></div>
 </section>
 
-<div class="wrap">
-  <div class="roles">
-    <a class="role main" href="plan.html">
-      <span class="who">구청·시청 담당자</span>
-      <b>구 전체 정비 계획</b>
-      <span class="q">예산 안에서 어디를 정비해야 가장 많은 주민이 혜택을 볼까? 어느 동 소유자를 먼저 만날까?</span>
-      <span class="preview" id="pvPlan"></span>
-      <span class="go">정비 계획 보기 →</span>
-    </a>
-    <a class="role" href="house.html">
-      <span class="who">빈집 소유자 · 담당자</span>
-      <b>빈집 용도 추천</b>
-      <span class="q">내 빈집을 주차장·쉼터 중 무엇으로 바꾸면 좋을까? 몇 명에게 도움이 되고, 어떤 지원을 받을까?</span>
-      <span class="preview">빈집 위치를 누르면 <b>용도별로 새로 이용할 수 있는 주민 수</b>를 바로 비교</span>
-      <span class="go">내 빈집 확인하기 →</span>
-    </a>
-    <a class="role" href="town.html">
-      <span class="who">지역 주민</span>
-      <b>우리 동네</b>
-      <span class="q">우리 집 주변에 주차장·공원이 얼마나 가까울까? 빈집 정비 후 무엇이 새로 생길까?</span>
-      <span class="preview">우리 집을 누르면 <b>있어요 · 정비 후 생겨요 · 멀어요</b>로 바로 확인</span>
-      <span class="go">우리 동네 보기 →</span>
-    </a>
-  </div>
+<nav class="tiles" aria-label="사용자별 시작">
+  <a class="tile main" href="plan.html"><span class="who">구청·시청 담당자</span><b>구 전체 정비 계획</b><span class="hint">예산 안에서 어디를 정비할까</span></a>
+  <a class="tile" href="house.html"><span class="who">빈집 소유자</span><b>빈집 용도 추천</b><span class="hint">내 빈집을 무엇으로 바꿀까</span></a>
+  <a class="tile" href="town.html"><span class="who">지역 주민</span><b>우리 동네</b><span class="hint">우리 집 주변은 어떨까</span></a>
+</nav>
+<a class="down" href="#glance">남구 한눈에 보기 ↓</a>
+</div>
 
-  <div class="section-title"><h2>남구 한눈에</h2><span class="hint" id="glanceSub"></span></div>
+<div class="more" id="glance">
+  <div class="section-title"><h2>남구 한눈에</h2><div class="seg" id="type" role="group" aria-label="시설"></div><span class="hint" id="glanceSub"></span></div>
   <div class="glance">
     <section class="card">
       <div class="mapfig" id="mapfig">
@@ -131,23 +78,9 @@
     </section>
     <section class="card dongcard" id="dongcard" aria-live="polite"></section>
   </div>
-
-  <div class="section-title"><h2>쓰는 데이터</h2><span class="hint">모두 공개 데이터 · 기준 시점</span></div>
-  <section class="card">
-    <div class="tablewrap" style="overflow-x:auto"><table class="src">
-      <thead><tr><th>데이터</th><th>규모</th><th>기준</th><th class="opt">출처</th></tr></thead>
-      <tbody>
-        <tr><td>동별 빈집 현황 (등급별)</td><td class="d">504호 · 13개 동</td><td class="d">2025.6</td><td class="opt">공공데이터포털 15114199</td></tr>
-        <tr><td>집계구 인구·주택</td><td class="d">136,119명 · 288개</td><td class="d">2024</td><td class="opt">통계지리정보서비스 SGIS</td></tr>
-        <tr><td>주차장 · 도시공원 위치</td><td class="d">40곳 · 23곳</td><td class="d">2026</td><td class="opt">전국주차장정보·도시공원정보 표준데이터</td></tr>
-        <tr><td>빈집 조례 원문</td><td class="d">56개 조문</td><td class="d">2026.10.30 시행</td><td class="opt">국가법령정보 OPEN API</td></tr>
-        <tr><td>행정동 경계</td><td class="d">13개 동</td><td class="d">2026.11</td><td class="opt">© OpenStreetMap contributors</td></tr>
-      </tbody>
-    </table></div>
-    <p class="hint" style="margin:10px 0 0">거리는 직선 거리, 정비비는 가정값(주차장 2,700만원·쉼터 1,700만원), 65세 이상 인구와 구역별 빈집 수는 추정치입니다. 지도의 정비 위치는 실제 빈집이 아니라 우선 조사할 구역입니다.</p>
-    <div class="links2"><a href="sim.html">가상 시뮬레이션 (방식 비교 설명용)</a><a href="https://github.com/adamamaa/rezip">GitHub 저장소</a></div>
-  </section>
 </div>
+<p class="fine">거리는 직선 거리, 정비비는 가정값, 65세 이상 인구와 구역별 빈집 수는 추정치입니다. 지도의 정비 위치는 실제 빈집이 아니라 우선 조사할 구역입니다.<br>
+  <a href="sim.html">가상 시뮬레이션</a> · <a href="https://github.com/adamamaa/rezip">GitHub</a></p>
 <footer id="sources"></footer>
 
 <script src="namgu_data.js"></script>
