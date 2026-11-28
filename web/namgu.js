@@ -148,6 +148,7 @@
     ].filter((l, i, arr) => l !== "" || (arr[i - 1] !== "" && i > 0));
     $("explain").textContent = lines.join("\n");
     renderBeforeAfter();
+    renderCurve();
 
     const key = state.type + "_out_pop";
     const rows = [...N.dongTable].sort((x, y) => y[key] - x[key]);
@@ -182,6 +183,75 @@
       <span class="ba-bars"><i class="b" style="width:${(r.before / max * 100).toFixed(1)}%"></i><i class="a" style="width:${(r.after / max * 100).toFixed(1)}%"></i></span>
       <span class="ba-val">${ko(r.before)} → <b>${ko(r.after)}</b>${r.after < r.before ? ` <span class="ba-cut">${pctTxt(r.before, r.after)}</span>` : ""}</span></div>`).join("");
   }
+
+
+  // ---------------- 예산-효과 곡선 (예산별 '새로 이용권에 들어온 인구') ----------------
+  const SERIES = [   // 색은 시각화 검증(색각 이상 포함)을 통과한 조합. 2·3번은 대비가 낮아 선 끝에 이름을 직접 붙인다
+    { i: 2, name: "RE:ZIP", color: "#257de0", w: 3 },
+    { i: 0, name: "ⓐ 빈집 많은 동부터", color: "#f47230", w: 2 },
+    { i: 1, name: "ⓑ 단순 합산", color: "#00b894", w: 2 },
+  ];
+  function renderCurve() {
+    const svg = $("curve"); if (!svg) return;
+    const t = state.type, s = T[t], bs = N.budgets[t];
+    const val = (b, i) => N.runs[t][b][i].newly;
+    const W = svg.clientWidth || 600, H = svg.clientHeight || 260, narrow = W < 520;
+    const m = { l: narrow ? 44 : 56, r: narrow ? 70 : 128, t: 10, b: 30 };
+    const xmax = bs[bs.length - 1], ymax = Math.max(...bs.map((b) => val(b, 2))) * 1.08;
+    const X = (b) => m.l + (b / xmax) * (W - m.l - m.r), Y = (v) => H - m.b - (v / ymax) * (H - m.t - m.b);
+    const raw = ymax / 4, mag = 10 ** Math.floor(Math.log10(raw));               // 1·2·5 단위의 고른 눈금
+    const step = [1, 2, 5, 10].map((k) => k * mag).find((v) => v >= raw);
+    const ticks = Array.from({ length: Math.floor(ymax / step) + 1 }, (_, k) => k * step);
+    let g = ticks.map((v) => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#E6EBF1"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="#5B6878">${ko(v)}</text>`).join("");
+    const xt = narrow ? [bs[0], bs[Math.floor(bs.length / 2)], xmax] : bs.filter((_, k) => k % 2 === 1 || k === 0);
+    g += xt.map((b) => `<text x="${X(b)}" y="${H - m.b + 18}" text-anchor="middle" font-size="11" fill="#5B6878">${b >= 10000 ? (b / 10000).toLocaleString("ko-KR") + "억" : ko(b / 1000) + "천만"}</text>`).join("");
+    const cur = budget();
+    g += `<line x1="${X(cur)}" x2="${X(cur)}" y1="${m.t}" y2="${H - m.b}" stroke="#253344" stroke-dasharray="3 4"/><text x="${X(cur) + 4}" y="${m.t + 10}" font-size="11" fill="#253344">현재 예산</text>`;
+    const labels = [];
+    for (const sr of SERIES) {
+      const pts = bs.map((b) => [X(b), Y(val(b, sr.i))]);
+      g += `<polyline points="${pts.map((p) => p.map((v) => v.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="${sr.color}" stroke-width="${sr.w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+      g += pts.map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="${sr.color}" stroke="#fff" stroke-width="2"/>`).join("");
+      labels.push({ y: pts[pts.length - 1][1], sr });
+    }
+    labels.sort((a, b) => a.y - b.y);                      // 선 끝 이름이 겹치지 않게 최소 간격 14px
+    for (let k = 1; k < labels.length; k++) if (labels[k].y - labels[k - 1].y < 14) labels[k].y = labels[k - 1].y + 14;
+    g += labels.map(({ y, sr }) => `<text x="${W - m.r + 8}" y="${(y + 4).toFixed(1)}" font-size="11" fill="#253344">${narrow ? sr.name.replace(/ .*/, "") : sr.name}</text>`).join("");
+    g += `<rect id="curveHit" x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="transparent"/><line id="curveCross" y1="${m.t}" y2="${H - m.b}" stroke="#8A97A6" visibility="hidden"/>`;
+    svg.innerHTML = g;
+    const tip = $("curveTip");
+    const hit = $("curveHit"), cross = $("curveCross");
+    const show = (ev) => {
+      const r = svg.getBoundingClientRect(), x = ev.clientX - r.left;
+      const k = bs.reduce((best, b, idx) => (Math.abs(X(b) - x) < Math.abs(X(bs[best]) - x) ? idx : best), 0), b = bs[k];
+      cross.setAttribute("x1", X(b)); cross.setAttribute("x2", X(b)); cross.setAttribute("visibility", "visible");
+      const prev = k > 0 ? bs[k - 1] : null;
+      tip.innerHTML = `<div>예산 <b>${ko(b)}만원</b> (${Math.floor(b / s.cost)}곳)</div>` + SERIES.map((sr) => {
+        const v = val(b, sr.i), d = prev ? v - val(prev, sr.i) : null;
+        return `<div><span style="display:inline-block;width:10px;height:3px;background:${sr.color};margin-right:6px;vertical-align:middle"></span>${sr.name} <b>${ko(v)}명</b>${d !== null ? ` <span style="color:#5B6878">(직전 +${ko(d)})</span>` : ""}</div>`;
+      }).join("");
+      tip.hidden = false;
+      const tx = Math.min(X(b) + 12, W - tip.offsetWidth - 4);
+      tip.style.left = Math.max(0, tx) + "px"; tip.style.top = "8px";
+    };
+    hit.addEventListener("pointermove", show); hit.addEventListener("pointerdown", show);
+    hit.addEventListener("pointerleave", () => { tip.hidden = true; cross.setAttribute("visibility", "hidden"); });
+
+    $("curveSub").textContent = `${s.label} · 새로 이용권(직선 ${s.radius}m)에 들어온 ${s.target_label}`;
+    $("curveLegend").innerHTML = SERIES.map((sr) => `<span><i style="background:${sr.color}"></i>${sr.name}</span>`).join("");
+    // 한계 효과: 1천만원당 늘어나는 인구 (RE:ZIP)
+    const per = bs.slice(1).map((b, k) => (val(b, 2) - val(bs[k], 2)) / ((b - bs[k]) / 1000));
+    const first = per[0], last = per[per.length - 1];
+    const half = per.findIndex((v) => v < first / 2);
+    $("curveNote").textContent = `RE:ZIP 기준 예산 1천만원당 늘어나는 인구: 처음 구간 약 ${ko(first)}명 → 마지막 구간 약 ${ko(last)}명.`
+      + (half >= 0 ? ` ${ko(bs[half + 1])}만원부터 처음 효과의 절반 아래로 떨어집니다(효과 체감).` : "")
+      + (() => {
+        const geq = bs.every((b) => val(b, 2) >= Math.max(val(b, 0), val(b, 1)));
+        const eq = bs.filter((b) => val(b, 2) === Math.max(val(b, 0), val(b, 1))).map((b) => ko(b) + "만원");
+        return geq ? ` 모든 예산에서 RE:ZIP이 두 비교 방식과 같거나 높습니다${eq.length ? ` (같은 예산: ${eq.join(", ")})` : ""}.` : "";
+      })();
+  }
+  new ResizeObserver(() => { if (state.role === "admin") renderCurve(); }).observe($("curveFig") || document.body);
 
   function renderOwner() {
     const r = dongRow(state.ownerDong);
