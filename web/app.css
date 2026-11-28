@@ -91,6 +91,10 @@ body.lnb-off .lnb-toggle span { display:inline-block; transform:rotate(180deg); 
 .mapview .phase-tag.l { left:auto; right:calc(100% - var(--sw, 50%) + 14px); }
 .mapview .phase-tag.r { right:auto; left:calc(var(--sw, 50%) + 14px); }
 
+.map-credit { position:absolute; right:12px; bottom:6px; z-index:6; font-size:10.5px; color:#6B7684; background:rgba(255,255,255,.85); padding:1px 7px; border-radius:4px; }
+.map-credit a { color:inherit; }
+@media (max-width:900px) { .map-credit { position:static; order:3; align-self:flex-end; } }
+
 /* ── 분석 결과 서랍 ── */
 .drawer { position:absolute; top:0; right:0; bottom:0; width:var(--drawer-w); max-width:100%; background:#fff; z-index:20; box-shadow:-8px 0 30px rgba(0,0,0,.12); transform:translateX(105%); transition:transform .4s cubic-bezier(.2,.8,.2,1); display:flex; flex-direction:column; }
 .drawer.open { transform:none; }
