@@ -131,6 +131,7 @@ cd engine && python -m pytest -q
 | `REZIP_Team_Planning_v0.4.md/.docx` | 팀 통합 기획서 (7장 반영 필요) |
 | `REZIP_AI_PRD_v0.2.docx` | 제품 요구사항 문서 |
 | [`../README.md`](../README.md) | 실행·배포·팀 작업 방법 |
+| [`DESIGN_GUIDE.md`](DESIGN_GUIDE.md) | 디자인 전과 후, 원칙·규칙·화면 패턴·움직임·점검표 |
 
 ## 11. 지역연계 가점 대응
 
