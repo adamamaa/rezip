@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RE:ZIP 남구 정비 계획</title>
+<title>RE:ZIP 정비 계획 · 대구 남구</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;800&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="rezip.css">
 <style>
   :root { --navy:#253344; --head:#31577D; --accent:#4A7BB7; --light:#EEF3F8; --line:#D5DDE6; --muted:#5B6878; --hl:#FFF4D6; --ok:#2E7D4F;
           --out:#D9822B; --new:#2F6DB5; --in:#B8C6D5; }
@@ -266,131 +269,154 @@ details.card-more[open] > summary { margin-bottom:10px; }
   .mappop .acts { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
   svg#map .hit { cursor:pointer; }
 </style>
+<link rel="stylesheet" href="app.css">
+<style>
+  .mapview svg#map { height:100%; border:0; background:transparent; border-radius:0; }
+  .map-summary .stackbar { height:8px; margin-top:8px; }
+  .map-summary .stack-legend { font-size:11px; gap:8px; margin-top:6px; }
+  .map-summary .hero-kpis { display:none; }
+  .lnb .seg button { min-height:44px; font-weight:600; }
+  .lnb .methods { gap:6px; }
+  .drawer .vt { margin:6px 18px 0; font-size:14px; font-weight:600; line-height:1.5; color:var(--ink); }
+  .drawer #viewSub { margin:2px 18px 0; }
+  .drawer .report-head h2 { font-size:17px; }
+  .drawer .fig { height:260px; }
+  .toplist .rank-sub { display:block; font-size:11.5px; color:var(--sub); font-weight:400; }
+  ol.contacts button::before { display:none; }
+  body.drawer-on .rzc-btn { right:calc(var(--drawer-w) + 16px); }
+  @media (max-width:900px) { body.drawer-on .rzc-btn { display:none; } }
+</style>
 </head>
-<body>
-<header class="topnav">
-  <a class="logo" href="index.html">RE:ZIP <b>AI</b></a>
-  <span class="where">대구 남구</span>
-  <nav aria-label="페이지"><a href="plan.html" aria-current="page">정비 계획</a><a href="house.html">용도 추천</a><a href="town.html">우리 동네</a></nav>
-</header>
-
-<main>
-  <div class="c-left">
-    <section class="card controls" id="controls" aria-label="정비 계획 계산기">
-      <h2>정비 계획 계산기</h2>
-      <div class="field">
-        <label>시설 유형</label>
+<body class="app" data-intro-key="plan" data-intro-title="정비 계획이란?" data-intro-text="'정비 계획'에서는 시설 유형과 예산을 정하면, 지금 시설이 먼 주민이 가장 많이 혜택을 보는 빈집 정비 후보구역을 찾아 줍니다.<br>지도에서 정비 전·후를 밀어서 비교하고, 동을 누르면 자세한 리포트를 볼 수 있습니다.">
+<div class="gnb">
+  <a class="logo" href="index.html">RE:ZIP <b>AI</b><small>대구 남구 빈집 활용</small></a>
+  <nav aria-label="페이지"><a href="plan.html" aria-current="page">정비 계획</a><a href="house.html">빈집 용도 추천</a><a href="town.html">우리 동네</a><a href="sim.html">방식 설명</a></nav>
+  <div class="util"><button type="button" data-intro-open>이용안내 <span class="q">?</span></button><button type="button" data-tour-open>사용법 둘러보기</button></div>
+</div>
+<div class="app-body">
+  <aside class="lnb" id="controls" aria-label="정비 계획 조건">
+    <div class="lnb-in">
+      <h1 class="lnb-title">정비 계획</h1>
+      <p class="lnb-desc">예산 안에서 어디를 정비해야 가장 많은 주민이 혜택을 볼까?</p>
+      <ol class="stepper" style="--n:3" data-tour="1" data-tour-title="① 조건 정하기" data-tour-text="시설 유형 → 예산 → 정비 위치를 고르는 방식 순서로 정합니다. 바꿀 때마다 결과가 바로 다시 계산됩니다.">
+        <li><button type="button" data-step="1"><span class="num">1</span><b>시설 유형</b><span id="s1v"></span></button></li>
+        <li><button type="button" data-step="2"><span class="num">2</span><b>예산</b><span id="s2v"></span></button></li>
+        <li><button type="button" data-step="3"><span class="num">3</span><b>방식</b><span id="s3v"></span></button></li>
+      </ol>
+      <div class="step-body" data-step="1">
+        <label>어떤 시설로 정비할까요?</label>
         <div class="seg" id="type" role="group" aria-label="시설 유형"></div>
-        <div class="hint sheet-hide" id="typeHint" style="margin-top:6px"></div>
+        <div class="hint" id="typeHint" style="margin-top:8px"></div>
+        <button type="button" class="btn-next" data-next="2">다음</button>
       </div>
-      <div class="field">
-        <label for="budgetIn">예산</label>
+      <div class="step-body" data-step="2">
+        <label for="budgetIn">정비 예산 <button type="button" class="info-btn" data-info="cost" aria-label="정비비 기준 보기" aria-expanded="false">?</button></label>
         <div class="budget-row">
           <div class="money"><input id="budgetIn" type="text" inputmode="numeric" aria-label="예산 (만원)" autocomplete="off"><span>만원</span></div>
           <span class="hint" id="budgetSites"></span>
         </div>
         <input type="range" id="budget" min="0" step="1" aria-label="예산 조절">
-        <div class="ticks sheet-hide"><span id="bMin"></span><span id="bMax"></span></div>
+        <div class="ticks"><span id="bMin"></span><span id="bMax"></span></div>
+        <button type="button" class="btn-next" data-next="3">다음</button>
       </div>
-    </section>
+      <div class="step-body" data-step="3">
+        <label>정비 위치를 고르는 방식 <button type="button" class="info-btn" data-info="methods" aria-label="세 방식의 차이 보기" aria-expanded="false">?</button></label>
+        <div class="methods" id="methods" role="radiogroup" aria-label="방식"></div>
+        <p class="hint" style="margin:10px 0 0"><a href="sim.html" style="color:var(--brand)">방식 차이를 가상 동네로 쉽게 보기 →</a></p>
+      </div>
+      <button type="button" class="btn-analyze pulse" data-open-drawer data-tour="2" data-tour-title="② 분석 결과 보기" data-tour-text="동 리포트, 예산-효과 그래프, 동별 표를 오른쪽 결과 창에서 봅니다.">분석 결과 보기</button>
+      <details class="rank-box" open data-tour="3" data-tour-title="③ 먼저 접촉할 동" data-tour-text="추천 후보구역이 있는 동입니다. 누르면 그 동의 리포트가 열립니다.">
+        <summary>먼저 접촉할 동</summary>
+        <ol class="contacts toplist" id="contacts"></ol>
+        <details class="more" style="margin:0 14px 12px"><summary>후보구역·지원 조건 안내</summary><div class="note" id="contactNote"></div></details>
+      </details>
+    </div>
+  </aside>
+  <button type="button" class="lnb-toggle" aria-label="조건 패널 접기" aria-expanded="true"><span>‹</span></button>
 
-    <section class="card c-methods" aria-label="정비 위치를 고르는 방식">
-      <h2>정비 위치를 고르는 방식 <button type="button" class="info-btn" data-info="methods" aria-label="세 방식의 차이 보기" aria-expanded="false">?</button></h2>
-      <div class="methods" id="methods" role="radiogroup" aria-label="방식"></div>
-      <p class="hint" style="margin:10px 0 0"><a href="sim.html" style="color:var(--head)">방식 차이를 가상 동네로 쉽게 보기 →</a></p>
-    </section>
-  </div>
-
-  <section class="card c-hero" id="hero" aria-live="polite">
-    <div>
-      <div class="eyebrow" id="heroQ"></div>
-      <div class="hero-nums"><span class="from" id="hFrom"></span><span class="arrow" aria-hidden="true">→</span><span class="to" id="hTo"></span><span class="delta" id="hDelta"></span></div>
+  <div class="mapview">
+    <div class="map-top" data-tour="4" data-tour-title="④ 동 바로 보기" data-tour-text="동을 고르면 지도에 표시하고 그 동의 리포트를 엽니다. 지도에서 동을 직접 눌러도 됩니다."><span class="pin" aria-hidden="true">●</span>대구광역시 남구<select id="mapDong" aria-label="동 선택"></select></div>
+    <section class="map-summary" id="hero" aria-live="polite">
+      <div class="k" id="heroQ"></div>
+      <div class="v"><span class="a" id="hFrom"></span><span aria-hidden="true">→</span><span class="b" id="hTo"></span><span class="d" id="hDelta"></span></div>
       <div class="stackbar" id="hBar" role="img"><i style="background:var(--in)"></i><i style="background:var(--new)"></i><i style="background:var(--out)"></i></div>
       <div class="stack-legend" id="hLegend"></div>
+      <div class="hero-kpis" id="hKpis"></div>
+    </section>
+    <div class="mapfig" id="mapfig" data-tour="5" data-tour-title="⑤ 정비 전·후 비교" data-tour-text="가운데 막대를 좌우로 끌면 왼쪽은 정비 전, 오른쪽은 정비 후입니다. 초록 점(후보구역)을 누르면 자세한 효과가 나옵니다.">
+      <svg id="map" viewBox="0 0 600 560" role="img" aria-label="대구 남구 지도"></svg>
+      <span class="phase-tag l">정비 전</span><span class="phase-tag r">정비 후</span>
+      <div class="swipe" id="swipe" role="slider" tabindex="0" aria-label="정비 전·후 비교 위치" aria-valuemin="0" aria-valuemax="100"><span class="knob" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5 2 10l5 5M13 5l5 5-5 5"/></svg></span></div>
+      <div class="maptip" id="mapTip" hidden></div>
+      <div class="mappop" id="mapPop" role="dialog" aria-label="자세히" hidden></div>
     </div>
-    <div class="hero-kpis" id="hKpis"></div>
-  </section>
+    <div class="tools" role="toolbar" aria-label="지도 도구" data-tour="6" data-tour-title="⑥ 지도 도구" data-tour-text="지도 색(이용권 밖 수요·빈집·인구), 후보 격자 표시, 링크 복사, CSV 내려받기를 여기서 합니다.">
+      <button type="button" data-metric="out" class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16" opacity=".4"/><circle cx="12" cy="12" r="3"/></svg>이용권 밖</button>
+      <button type="button" data-metric="vacant"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9H4z"/><path d="M9 20v-5h6v5"/></svg>동별 빈집</button>
+      <button type="button" data-metric="pop"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M15 14.2c3 0 6 1.6 6 4.8"/></svg>동별 인구</button>
+      <hr>
+      <button type="button" id="toolCand"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/></svg>후보 격자</button>
+      <button type="button" id="toolSwipe"><svg viewBox="0 0 24 24"><path d="M12 3v18M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg>전·후 반반</button>
+      <hr>
+      <button type="button" id="copyLink"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span class="lab">링크 복사</span></button>
+      <button type="button" id="dlCsv"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg>CSV</button>
+      <button type="button" data-intro-open><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17.5v.1"/></svg>도움말</button>
+    </div>
+    <div class="map-legend"><div class="legend" id="legend"></div></div>
+    <select id="metric" hidden><option value="out">out</option><option value="vacant">vacant</option><option value="pop">pop</option></select>
+    <input type="checkbox" id="showCand" hidden><span id="swipeHint" hidden></span>
+  </div>
 
-  <section class="card c-view" id="view">
-    <div class="view-head"><h2 id="viewTitle"></h2><p class="hint" id="viewSub"></p></div>
-    <div class="tabs" role="tablist" aria-label="보기">
-      <button role="tab" id="t-map" aria-controls="p-map" data-tab="map">지도</button>
+  <div class="dim" id="dim"></div>
+  <aside class="drawer" id="drawer" aria-hidden="true" aria-label="분석 결과">
+    <div class="drawer-head"><h2>분석 결과</h2><button type="button" class="x" aria-label="결과 창 닫기">×</button></div>
+    <p class="vt" id="viewTitle"></p><p class="hint" id="viewSub"></p>
+    <div class="tabs" role="tablist" aria-label="결과 보기">
+      <button role="tab" id="t-map" aria-controls="p-map" data-tab="map">동 리포트</button>
       <button role="tab" id="t-chart" aria-controls="p-chart" data-tab="chart">예산-효과</button>
       <button role="tab" id="t-table" aria-controls="p-table" data-tab="table">동별 표</button>
     </div>
-
-    <div role="tabpanel" id="p-map" aria-labelledby="t-map">
-      <div class="maptools">
-        <select id="metric" aria-label="지도 색">
-          <option value="out">색: 이용권 밖 수요</option><option value="vacant">색: 동별 빈집 수</option><option value="pop">색: 동별 인구</option>
-        </select>
-        <label><input type="checkbox" id="showCand"> 후보 격자 표시</label>
-        <span class="hint" id="swipeHint"></span>
+    <div class="drawer-body">
+      <div role="tabpanel" id="p-map" aria-labelledby="t-map">
+        <section class="block" id="report" aria-live="polite"></section>
+        <details class="block card-more">
+          <summary><h2 style="font-size:15px">AI 설명 · 조례 원문</h2></summary>
+          <div id="aiBox" hidden>
+            <div class="ai-actions"><button class="btn primary" id="aiReview" type="button">AI 검토 의견</button><button class="btn primary" id="aiLetter" type="button">소유자 안내문 초안</button></div>
+            <div id="aiStatus" class="hint" role="status" style="margin-top:8px"></div>
+            <div id="aiOut" class="explain" hidden></div>
+            <button class="btn sm" id="aiCopy" hidden style="margin-top:8px" type="button">복사</button>
+          </div>
+          <p class="hint" id="aiOff" style="margin:0">AI 설명은 배포 서버에 AI 키가 설정되어 있으면 나타납니다.</p>
+          <div class="lawref" style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px"><b>근거 조례 원문</b> ·
+            <a href="https://www.law.go.kr/LSW/ordinInfoP.do?ordinSeq=2181447" target="_blank" rel="noopener">대구광역시 빈집 및 소규모주택 정비 조례</a> (제31조)
+            · <a href="https://www.law.go.kr/LSW/ordinInfoP.do?ordinSeq=1578305" target="_blank" rel="noopener">남구 빈집 정비 및 활용에 관한 조례</a> (제5조)</div>
+        </details>
       </div>
-      <div class="mapfig" id="mapfig">
-        <svg id="map" viewBox="0 0 600 560" role="img" aria-label="대구 남구 지도"></svg>
-        <span class="phase-tag l">정비 전</span><span class="phase-tag r">정비 후</span>
-        <div class="swipe" id="swipe" role="slider" tabindex="0" aria-label="정비 전·후 비교 위치" aria-valuemin="0" aria-valuemax="100"><span class="knob" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5 2 10l5 5M13 5l5 5-5 5"/></svg></span></div>
-        <div class="maptip" id="mapTip" hidden></div>
-        <div class="mappop" id="mapPop" role="dialog" aria-label="자세히" hidden></div>
+      <div role="tabpanel" id="p-chart" aria-labelledby="t-chart" hidden>
+        <div class="curve-legend" id="curveLegend"></div>
+        <div class="fig" id="curveFig"><svg id="curve" role="img" aria-label="예산에 따른 새로 이용권에 들어온 인구"></svg><div class="tip" id="curveTip" hidden></div></div>
+        <p class="hint" id="curveNote"></p>
+        <h3>목표 달성형 <span class="hint" style="font-weight:400" id="goalSub"></span></h3>
+        <div class="tablewrap"><table class="goal"><thead><tr><th class="plain">목표</th><th class="plain num">최소 정비</th><th class="plain num">필요 예산</th><th class="plain num">새로 들어온 인구</th></tr></thead><tbody id="goalRows"></tbody></table></div>
+        <p class="hint" id="goalNote"></p>
       </div>
-      <div class="legend" id="legend"></div>
-    </div>
-
-    <div role="tabpanel" id="p-chart" aria-labelledby="t-chart" hidden>
-      <div class="curve-legend" id="curveLegend"></div>
-      <div class="fig" id="curveFig"><svg id="curve" role="img" aria-label="예산에 따른 새로 이용권에 들어온 인구"></svg><div class="tip" id="curveTip" hidden></div></div>
-      <p class="hint" id="curveNote"></p>
-      <h3>목표 달성형 <span class="hint" style="font-weight:400" id="goalSub"></span></h3>
-      <div class="tablewrap"><table class="goal"><thead><tr><th class="plain">목표</th><th class="plain num">최소 정비</th><th class="plain num">필요 예산</th><th class="plain num">새로 이용권에 들어온 인구</th></tr></thead><tbody id="goalRows"></tbody></table></div>
-      <p class="hint" id="goalNote"></p>
-    </div>
-
-    <div role="tabpanel" id="p-table" aria-labelledby="t-table" hidden>
-      <div class="tablewrap"><table class="stack" id="dongTable">
-        <thead id="dongHead"></thead><tbody id="dongRows"></tbody>
-      </table></div>
-      <p class="hint" id="tableNote"></p>
-    </div>
-
-    <div class="view-foot">
-      <span class="hint" id="viewSrc">출처: SGIS 2024 집계구 인구 · 공공데이터포털 주차장·도시공원 표준데이터 · 남구 동별 빈집(2025.6) · 거리는 직선, 정비비는 가정값</span>
-      <button class="btn sm" id="dlCsv" type="button">CSV 내려받기</button>
-      <button class="btn sm" id="copyLink" type="button">이 화면 링크 복사</button>
-    </div>
-  </section>
-
-  <div class="c-side">
-    <section class="card">
-      <h2>먼저 접촉할 동</h2>
-      <ol class="contacts" id="contacts"></ol>
-      <details class="more"><summary>후보구역·지원 조건 안내</summary><div class="note" id="contactNote"></div></details>
-    </section>
-
-    <section class="card" id="report" aria-live="polite"></section>
-
-    <details class="card card-more">
-      <summary><h2>AI 설명 · 조례 원문</h2></summary>
-      <div id="aiBox" hidden>
-        <div class="ai-actions"><button class="btn primary" id="aiReview">AI 검토 의견</button><button class="btn primary" id="aiLetter">소유자 안내문 초안</button></div>
-        <div id="aiStatus" class="hint" role="status" style="margin-top:8px"></div>
-        <div id="aiOut" class="explain" hidden></div>
-        <button class="btn sm" id="aiCopy" hidden style="margin-top:8px">복사</button>
+      <div role="tabpanel" id="p-table" aria-labelledby="t-table" hidden>
+        <div class="tablewrap"><table class="stack" id="dongTable"><thead id="dongHead"></thead><tbody id="dongRows"></tbody></table></div>
+        <p class="hint" id="tableNote"></p>
       </div>
-      <p class="hint" id="aiOff" style="margin:0">AI 설명은 배포 서버에 AI 키가 설정되어 있으면 나타납니다. 조례 질문은 오른쪽 아래 버튼을 쓰세요.</p>
-      <div class="lawref" style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px"><b>근거 조례 원문</b> ·
-        <a href="https://www.law.go.kr/LSW/ordinInfoP.do?ordinSeq=2181447" target="_blank" rel="noopener">대구광역시 빈집 및 소규모주택 정비 조례</a> (2026.10.30 시행, 제31조)
-        · <a href="https://www.law.go.kr/LSW/ordinInfoP.do?ordinSeq=1578305" target="_blank" rel="noopener">남구 빈집 정비 및 활용에 관한 조례</a> (2021.3.10 시행, 제5조)</div>
-    </details>
-  </div>
-</main>
-<footer id="sources"></footer>
+    </div>
+    <div class="drawer-foot"><span class="hint" id="viewSrc">출처: SGIS 2024 집계구 인구 · 공공데이터포털 주차장·도시공원 표준데이터 · 남구 동별 빈집(2025.6) · 직선 거리 · 정비비 가정값</span></div>
+  </aside>
+</div>
+<footer id="sources" hidden></footer>
 
 <script src="info.js"></script>
 <script src="namgu_data.js"></script>
 <script src="prompts.js"></script>
 <script src="ai-client.js"></script>
 <script src="plan.js"></script>
+<script src="shell.js"></script>
 <script src="chat.js" defer></script>
 </body>
 </html>

@@ -187,11 +187,12 @@
   }
   function placeSwipe() {
     const sw = $("swipe"), v = state.swipe;
-    sw.style.left = (v * 100).toFixed(2) + "%";
+    sw.style.left = (v * 100).toFixed(2) + "%"; $("mapfig").style.setProperty("--sw", (v * 100).toFixed(2) + "%");
     sw.setAttribute("aria-valuenow", Math.round(v * 100));
     const rc = $("clipRect"); if (rc) rc.setAttribute("x", (state.vb.x + v * state.vb.w).toFixed(1));
   }
   $("swipe").innerHTML = M.KNOB;
+  if ($("toolSwipe")) $("toolSwipe").addEventListener("click", () => { state.swipe = 0.5; placeSwipe(); });
   M.bindSwipe($("swipe"), $("map"), () => state.swipe, (v) => { state.swipe = v; placeSwipe(); });
 
   function renderAll() { renderHero(); renderUses(); renderReport(); renderSupport(); draw(); bindAI(); share(); }
@@ -202,6 +203,7 @@
     state.pin = ll; state.res = evaluate(ll);
     if (ready()) { state.use = use && USES.includes(use) ? use : state.res.ranked[0].t; if (state.res.dong !== state.dong) { state.dong = state.res.dong; state.vb = M.boxOf(state.dong); $("dong").value = state.dong; } }
     state.swipe = 0.5; renderAll();
+    if (window.RezipShell && ready()) { RezipShell.step(2); document.querySelector(".btn-analyze")?.classList.add("pulse"); }
     if (matchMedia("(max-width:900px)").matches) {
       const top = $("hero").getBoundingClientRect().top;
       if (top < 0 || top > innerHeight * 0.6) scrollBy({ top: top - 12, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
@@ -209,7 +211,7 @@
   }
 
   // ── 입력 ──
-  $("dong").innerHTML = `<option value="">남구 전체</option>` + N.dongs.map((d) => `<option>${esc(d.name)}</option>`).join("");
+  $("dong").innerHTML = `<option value="">전체 동</option>` + N.dongs.map((d) => `<option>${esc(d.name)}</option>`).join("");
   $("dong").addEventListener("change", (e) => zoomTo(e.target.value));
   $("map").addEventListener("click", (e) => { const p = M.svgPoint($("map"), e); setPin(unP(p.x, p.y)); });
   async function search() {

@@ -120,10 +120,11 @@
   }
   function placeSwipe() {
     const sw = $("swipe"), v = state.swipe;
-    sw.style.left = (v * 100).toFixed(2) + "%"; sw.setAttribute("aria-valuenow", Math.round(v * 100));
+    sw.style.left = (v * 100).toFixed(2) + "%"; $("mapfig").style.setProperty("--sw", (v * 100).toFixed(2) + "%"); sw.setAttribute("aria-valuenow", Math.round(v * 100));
     const rc = $("clipRect"); if (rc) rc.setAttribute("x", (state.vb.x + v * state.vb.w).toFixed(1));
   }
   $("swipe").innerHTML = M.KNOB;
+  if ($("toolSwipe")) $("toolSwipe").addEventListener("click", () => { state.swipe = 0.5; placeSwipe(); });
   M.bindSwipe($("swipe"), $("map"), () => state.swipe, (v) => { state.swipe = v; placeSwipe(); });
 
   function renderAll() {
@@ -135,7 +136,7 @@
   function setHome(ll) {
     state.home = ll; const I = homeInfo();
     if (I.inside && I.dong !== state.dong) { state.dong = I.dong; state.vb = M.boxOf(I.dong, 60); $("dong").value = I.dong; }
-    renderAll();
+    renderAll(); document.querySelector(".btn-analyze")?.classList.add("pulse");
     if (matchMedia("(max-width:900px)").matches) { const top = $("hero").getBoundingClientRect().top; if (top < 0 || top > innerHeight * 0.6) scrollBy({ top: top - 12, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
   }
 

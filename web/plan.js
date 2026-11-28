@@ -111,7 +111,21 @@
   });
   $("metric").addEventListener("change", (e) => { state.metric = e.target.value; drawMap(); });
   $("showCand").addEventListener("change", (e) => { state.cand = e.target.checked; drawMap(); });
-  const pickDong = (d) => { state.dong = d; renderReport(); renderTable(); drawMap(); writeHash(); };
+  const pickDong = (d, open = true) => { state.dong = d; renderReport(); renderTable(); drawMap(); writeHash();
+    if (open && window.RezipShell) { if (state.tab !== "map") { state.tab = "map"; renderView(); } RezipShell.openDrawer(); } };
+
+  // ── 지도 도구 (오른쪽 세로 막대) · 지도 위 동 선택 ──
+  document.querySelectorAll(".tools [data-metric]").forEach((b) => b.addEventListener("click", () => {
+    state.metric = b.dataset.metric; $("metric").value = state.metric;
+    document.querySelectorAll(".tools [data-metric]").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); });
+    drawMap();
+  }));
+  if ($("toolCand")) $("toolCand").addEventListener("click", () => { state.cand = !state.cand; $("showCand").checked = state.cand; $("toolCand").classList.toggle("on", state.cand); $("toolCand").setAttribute("aria-pressed", String(state.cand)); drawMap(); });
+  if ($("toolSwipe")) $("toolSwipe").addEventListener("click", () => { state.swipe = 0.5; placeSwipe(); });
+  if ($("mapDong")) {
+    $("mapDong").innerHTML = [...N.dongTable].map((r) => r.dong).sort((a, b) => a.localeCompare(b, "ko")).map((d) => `<option>${esc(d)}</option>`).join("");
+    $("mapDong").addEventListener("change", (e) => pickDong(e.target.value));
+  }
 
   // ── 전체 그리기 ──
   function render() {
@@ -127,6 +141,8 @@
     $("bMin").textContent = ko(bs[0]) + "만"; $("bMax").textContent = ko(bs[bs.length - 1]) + "만";
     if (!state.dong || !dongRow(state.dong)) state.dong = defaultDong();
     renderMethods(); renderHero(); renderView(); renderReport(); renderContacts(); writeHash();
+    const sv = (id, v) => { const e = $(id); if (e) e.textContent = v; };
+    sv("s1v", s.label); sv("s2v", ko(b) + "만원"); sv("s3v", METHODS.find((m) => m.i === state.view).short);
   }
   function defaultDong() {
     const pb = picksByDong(); const top = Object.entries(pb).sort((a, b) => b[1].n - a[1].n)[0];
@@ -177,14 +193,13 @@
       table: `${s.label} · 예산 ${ko(budget())}만원 · 열 제목으로 정렬`,
     };
     $("viewTitle").textContent = titles[state.tab]; $("viewSub").textContent = subs[state.tab];
-    if (state.tab === "map") drawMap();
+    drawMap();
     if (state.tab === "chart") { renderCurve(); renderGoals(); }
     if (state.tab === "table") renderTable();
   }
 
   // ── 지도: 정비 전·후 밀어서 비교 ──
   function drawMap() {
-    if (state.tab !== "map") return;
     if ($("mapPop")) $("mapPop").hidden = true;
     const t = state.type, s = T[t], tg = s.target, r = sel();
     const z = Math.max(1, Math.min(2, 600 / Math.max(1, $("map").clientWidth || 600)));
@@ -238,6 +253,7 @@
   function placeSwipe() {
     const sw = $("swipe"), v = state.swipe;
     sw.style.left = (v * 100).toFixed(2) + "%";
+    $("mapfig").style.setProperty("--sw", (v * 100).toFixed(2) + "%");
     sw.setAttribute("aria-valuenow", Math.round(v * 100)); sw.setAttribute("aria-valuetext", `왼쪽 ${Math.round(v * 100)}% 정비 전, 오른쪽 정비 후`);
     const rc = $("clipRect"); if (rc) rc.setAttribute("x", (v * W).toFixed(1));
   }
@@ -431,14 +447,16 @@
       </div></details>
       <select class="dongsel" id="dongSel" aria-label="다른 동 보기">${order.map((x) => `<option ${x.dong === d ? "selected" : ""}>${esc(x.dong)}</option>`).join("")}</select>`;
     $("dongSel").addEventListener("change", (e) => pickDong(e.target.value));
+    if ($("mapDong")) $("mapDong").value = d;
   }
 
   // ── 먼저 접촉할 동 ──
   function renderContacts() {
     const s = T[state.type], pb = picksByDong();
     const order = Object.entries(pb).sort((a, b) => b[1].n - a[1].n || b[1].vac - a[1].vac);
-    $("contacts").innerHTML = order.length ? order.map(([d, v]) => `<li><button type="button" data-d="${esc(d)}"><b>${esc(d)}</b><span class="hint">후보구역 ${v.n}곳 · 동 빈집 ${dongRow(d).vacant}호</span></button></li>`).join("")
-      : `<li class="hint">이 예산으로는 정비 위치가 없습니다.</li>`;
+    const { by } = perDong();
+    $("contacts").innerHTML = order.length ? order.map(([d, v], k) => `<li><button type="button" data-d="${esc(d)}"><span class="n">${k + 1}</span><span><b>${esc(d)}</b><span class="rank-sub">후보구역 ${v.n}곳 · 동 빈집 ${dongRow(d).vacant}호</span></span><span class="v">−${ko(by[d].before - by[d].after)}명</span></button></li>`).join("")
+      : `<li class="hint" style="padding:8px">이 예산으로는 정비 위치가 없습니다.</li>`;
     $("contacts").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => pickDong(b.dataset.d)));
     $("contactNote").innerHTML = `후보구역은 실제 빈집 위치가 아니라 <b>빈집이 있으면 정비 효과가 큰 구역</b>입니다. 현장에서 빈집과 소유자를 확인한 뒤 ${esc(s.label)} 등 공공용지 제공을 안내합니다.<br>
       공공용지 제공 기간: <b>대구시 조례 1년 이상</b>(제31조1항7호), <b>남구 조례 3년 이상</b>(제5조1항3호). 어느 지원을 적용할지 남구청 확인이 필요합니다.`;
@@ -457,8 +475,9 @@
   });
   $("copyLink").addEventListener("click", async () => {
     const b = $("copyLink");
-    try { await navigator.clipboard.writeText(shareURL()); b.textContent = "복사됨"; } catch (e) { b.textContent = "복사 안 됨"; }
-    setTimeout(() => (b.textContent = "이 화면 링크 복사"), 1500);
+    const lab = b.querySelector(".lab") || b;
+    try { await navigator.clipboard.writeText(shareURL()); lab.textContent = "복사됨"; } catch (e) { lab.textContent = "복사 안 됨"; }
+    setTimeout(() => (lab.textContent = "링크 복사"), 1500);
   });
 
   // ── 휴대폰: 아래 고정 계산기 높이 ──

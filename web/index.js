@@ -1,95 +1,84 @@
-// 시작 페이지: 남구 대표 숫자(정비 전→후), 사용자별 입구, 남구 한눈에(밀어서 비교 지도 + 동 요약)
+// 시작 페이지: 대표 숫자 한 줄 + 남구 현황 카드 3개 (빈집 등급, 시설 접근 비율, 시설에서 먼 주민 상위 동)
 (function () {
   "use strict";
-  const M = window.RezipMap, N = M.N, T = N.types, { P, ko, esc, C, COLOR } = M;
+  const M = window.RezipMap, N = M.N, T = N.types, { ko, esc } = M;
   const DEFAULT_BUDGET = { parking: 12000, shelter: 8000 };
   const $ = (id) => document.getElementById(id);
   const RUN = Object.fromEntries(Object.keys(T).map((t) => [t, N.runs[t][DEFAULT_BUDGET[t]][2]]));
   const COV = Object.fromEntries(Object.keys(T).map((t) => [t, M.coveredBy(RUN[t].picks, T[t].radius)]));
-  const state = { type: "shelter", swipe: 0.5, dong: null };
-  const pct = (v) => (Math.round(v * 1000) / 10).toFixed(1) + "%";
-  const budgetTxt = (b) => (b >= 10000 ? `${Math.floor(b / 10000)}억${b % 10000 ? ` ${ko((b % 10000) / 1000)}천만원` : "원"}` : `${ko(b / 1000)}천만원`);
+  const pct = (v) => (Math.round(v * 1000) / 10).toFixed(1);
+  const G = ["#0676DD", "#36C5C0", "#F2A93B"];
 
-  // 동별 이용권 밖 수요 (정비 전 → 후)
-  function perDong(t) {
-    const tg = T[t].target, by = {};
-    N.cells.forEach((c, i) => { if (!M.isOut(c, t)) return; const d = (by[c.dong] = by[c.dong] || { before: 0, after: 0 }); d.before += c[tg]; if (!COV[t][i]) d.after += c[tg]; });
-    return by;
+  // 동별: 수요 인구, 이용권 밖(정비 전), 정비 후
+  const AGG = {};
+  for (const t in T) {
+    const tg = T[t].target, a = (AGG[t] = {});
+    N.cells.forEach((c, i) => {
+      const d = (a[c.dong] = a[c.dong] || { tot: 0, out: 0, after: 0 });
+      d.tot += c[tg]; if (M.isOut(c, t)) { d.out += c[tg]; if (!COV[t][i]) d.after += c[tg]; }
+    });
   }
+  const all = (t) => Object.values(AGG[t]).reduce((s, d) => ({ tot: s.tot + d.tot, out: s.out + d.out, after: s.after + d.after }), { tot: 0, out: 0, after: 0 });
 
-  function renderStat() {
-    [...$("type").children].forEach((x) => { x.classList.toggle("on", x.dataset.v === state.type); x.setAttribute("aria-pressed", String(x.dataset.v === state.type)); });
-    $("glanceSub").textContent = "막대를 끌어 정비 전·후 비교 · 동을 누르면 요약";
-  }
-  // 첫 화면 숫자 한 줄 (쉼터 기준 고정)
-  (function heroStat() {
-    const t = "shelter", s = T[t], r = RUN[t], tot = M.TOTAL[t], out = M.OUT[t];
-    $("stat").innerHTML = `<span class="q">후보구역 ${r.picks.length}곳을 ${esc(s.label)}(으)로 정비하면 · ${esc(s.label)}이 직선 ${s.radius}m 안인 ${esc(s.target_label)} ${window.RezipInfo ? RezipInfo.button("coverage") : ""}</span>
-      <span class="n"><b>${pct(1 - out / tot)}</b><span aria-hidden="true">→</span><b class="to">${pct(1 - (out - r.newly) / tot)}</b></span>`;
+  // 첫 화면 숫자 한 줄
+  (function () {
+    const t = "shelter", s = T[t], A = all(t);
+    $("stat").innerHTML = `후보구역 ${RUN[t].picks.length}곳 정비 시 ${esc(s.label)}이 직선 ${s.radius}m 안인 65세 이상 <b>${pct(1 - A.out / A.tot)}%</b> → <b class="to">${pct(1 - A.after / A.tot)}%</b> ${window.RezipInfo ? RezipInfo.button("coverage") : ""}`;
   })();
 
-  function draw() {
-    const t = state.type, s = T[t], tg = s.target, svg = $("map");
-    const z = Math.max(1, Math.min(2, 600 / Math.max(1, svg.clientWidth || 600)));
-    const half = N.cell_m * M.scale / 2, sq = (x, y) => `x="${(x - half).toFixed(1)}" y="${(y - half).toFixed(1)}" width="${(2 * half).toFixed(1)}" height="${(2 * half).toFixed(1)}"`;
-    const base = N.dongs.map((d) => `<path d="${M.DPATH[d.name]}" data-dong="${esc(d.name)}" fill="#EEF3F8" stroke="#fff" stroke-width="2" style="cursor:pointer"><title>${esc(d.name)}</title></path>`).join("");
-    const max = Math.max(...N.cells.map((c) => c.g[t] * c[tg])) || 1;
-    const outCell = (c, x, y) => { const v = c.g[t] * c[tg] / max; return v < 0.02 ? "" : `<rect ${sq(x, y)} fill="${C.out}" fill-opacity="${(0.12 + 0.7 * Math.sqrt(v)).toFixed(2)}"/>`; };
-    let before = "", after = "";
-    N.cells.forEach((c, i) => {
-      const [x, y] = P(c.lonlat);
-      if (c.pop < 3) { const g = `<rect ${sq(x, y)} fill="${C.sparse}"/>`; before += g; after += g; return; }
-      before += outCell(c, x, y);
-      if (COV[t][i]) { if (M.isOut(c, t)) after += `<rect ${sq(x, y)} fill="${C.new}" fill-opacity="${(0.3 + 0.5 * Math.min(1, c[tg] / 150)).toFixed(2)}"/>`; }
-      else after += outCell(c, x, y);
-    });
-    after += RUN[t].picks.map((p) => { const [x, y] = P(p.lonlat); return `<circle cx="${x}" cy="${y}" r="${(s.radius * M.scale).toFixed(1)}" fill="none" stroke="${COLOR[t]}" stroke-width="2"/><circle cx="${x}" cy="${y}" r="${6 * z}" fill="${COLOR[t]}" stroke="#fff" stroke-width="${2 * z}"/>`; }).join("");
-    const outline = N.dongs.map((d) => `<path d="${M.DPATH[d.name]}" fill="none" stroke="#31577D" stroke-opacity="${d.name === state.dong ? 0.95 : 0.5}" stroke-width="${d.name === state.dong ? 3 * z : 1}"/>`).join("");
-    const names = N.dongs.map((d) => { const [x, y] = M.centroid(d.name); return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="${(11 * z).toFixed(1)}" fill="#253344" stroke="#fff" stroke-width="${(3 * z).toFixed(1)}" paint-order="stroke" ${d.name === state.dong ? 'font-weight="700"' : ""}>${esc(d.name)}</text>`; }).join("");
-    const sup = N.supply[t].map((f) => { const [x, y] = P(f.lonlat); return t === "parking"
-      ? `<rect x="${x - 4 * z}" y="${y - 4 * z}" width="${8 * z}" height="${8 * z}" fill="#fff" stroke="${COLOR[t]}" stroke-width="${2.5 * z}"/>`
-      : `<circle cx="${x}" cy="${y}" r="${4.5 * z}" fill="#fff" stroke="${COLOR[t]}" stroke-width="${2.5 * z}"/>`; }).join("");
-    svg.innerHTML = `<defs><clipPath id="clipAfter"><rect id="clipRect" x="${(state.swipe * M.W).toFixed(1)}" y="0" width="${M.W}" height="${M.H}"/></clipPath></defs>`
-      + base + `<g pointer-events="none">${before}</g><g clip-path="url(#clipAfter)">${base}<g pointer-events="none">${after}</g></g><g pointer-events="none">${outline}${sup}${names}</g>`;
-    placeSwipe();
-    $("mapLegend").innerHTML = `
-      <span><i class="sw" style="background:${C.out};opacity:.75"></i>${s.label}이(가) 먼 ${s.target_label}</span>
-      <span><i class="sw" style="background:${C.new};opacity:.7"></i>정비 후 새로 직선 ${s.radius}m 안</span>
-      <span><i class="sw" style="background:#fff;border:2px solid ${COLOR[t]};${t === "shelter" ? "border-radius:50%" : ""}"></i>기존 ${s.label}</span>
-      <span><i class="sw" style="background:${COLOR[t]};border-radius:50%"></i>우선 조사 후보구역</span>`;
-  }
-  function placeSwipe() {
-    const sw = $("swipe"), v = state.swipe;
-    sw.style.left = (v * 100).toFixed(2) + "%"; sw.setAttribute("aria-valuenow", Math.round(v * 100));
-    const rc = $("clipRect"); if (rc) rc.setAttribute("x", (v * M.W).toFixed(1));
-  }
-  $("swipe").innerHTML = M.KNOB;
-  M.bindSwipe($("swipe"), $("map"), () => state.swipe, (v) => { state.swipe = v; placeSwipe(); });
-
-  function renderDong() {
-    const t = state.type, s = T[t], key = t + "_out_pop", order = [...N.dongTable].sort((a, b) => b[key] - a[key]);
-    const d = state.dong || order[0].dong, r = M.dongRow(d), by = perDong(t)[d] || { before: 0, after: 0 };
-    const rank = order.findIndex((x) => x.dong === d) + 1, n = RUN[t].picks.filter((p) => p.dong === d).length;
-    $("dongcard").innerHTML = `
-      <div class="report-head"><h2>${esc(d)}</h2><span class="rank">${esc(s.label)} 먼 ${esc(s.target_label)} 13개 동 중 ${rank}위</span></div>
-      <p class="big">직선 ${s.radius}m 안에 ${esc(s.label)}이(가) 없는 ${esc(s.target_label)}<br><b>${ko(by.before)}명</b> → 정비 후 <b style="color:var(--new)">${ko(by.after)}명</b></p>
-      <div class="grid2">
-        <div class="kpi"><div class="k">빈집 (2025.6)</div><div class="v">${r.vacant}<small>호</small></div>${M.grades(r)}</div>
-        <div class="kpi"><div class="k">인구 (2024)</div><div class="v">${ko(r.pop)}<small>명</small></div></div>
-        <div class="kpi"><div class="k">기존 ${esc(s.label)}</div><div class="v">${r[t + "_n"]}<small>곳</small></div></div>
-        <div class="kpi"><div class="k">추천 정비 위치</div><div class="v">${n}<small>곳</small></div></div>
-      </div>
-      <select class="input" id="dongSel" aria-label="다른 동 보기" style="margin-top:12px">${order.map((x) => `<option ${x.dong === d ? "selected" : ""}>${esc(x.dong)}</option>`).join("")}</select>
-      <div class="links"><a class="btn sm primary" href="plan.html#type=${t}&budget=${DEFAULT_BUDGET[t]}&dong=${encodeURIComponent(d)}">정비 계획에서 보기</a><a class="btn sm" href="town.html#type=${t}&dong=${encodeURIComponent(d)}">우리 동네에서 보기</a></div>`;
-    $("dongSel").addEventListener("change", (e) => { state.dong = e.target.value; renderDong(); draw(); });
+  // 숫자 올라가는 움직임
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function count(el, to, dec = 0, suffix = "") {
+    if (reduce) { el.textContent = (dec ? to.toFixed(dec) : ko(to)) + suffix; return; }
+    const t0 = performance.now(), from = 0, dur = 900;
+    const step = (now) => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3), v = from + (to - from) * e;
+      el.textContent = (dec ? v.toFixed(dec) : ko(v)) + suffix; if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
   }
 
-  $("type").innerHTML = Object.entries(T).map(([t, s]) => `<button type="button" data-v="${t}">${s.label}</button>`).join("");
-  $("type").addEventListener("click", (e) => { const v = e.target.closest("button")?.dataset.v; if (v) { state.type = v; renderAll(); } });
-  $("map").addEventListener("click", (e) => { const p = e.target.closest("[data-dong]"); if (p) { state.dong = p.dataset.dong; renderDong(); draw(); } });
-  let lastW = 0;
-  new ResizeObserver(() => { const w = $("map").clientWidth; if (Math.abs(w - lastW) > 20) { lastW = w; draw(); } }).observe($("map"));
-  function renderAll() { renderStat(); renderDong(); draw(); }
-  $("sources").innerHTML = "출처: " + N.sources.map(esc).join(" · ");
-  renderAll();
+  const state = { dong: "", type: "shelter" };
+  $("fDong").innerHTML = `<option value="">남구 전체</option>` + [...N.dongTable].map((r) => r.dong).sort((a, b) => a.localeCompare(b, "ko")).map((d) => `<option>${esc(d)}</option>`).join("");
+  $("fDong").addEventListener("change", (e) => { state.dong = e.target.value; render(true); });
+  $("fType").addEventListener("change", (e) => { state.type = e.target.value; render(true); });
+
+  function render(animate) {
+    const t = state.type, s = T[t], d = state.dong;
+    // ① 빈집 등급
+    const rows = d ? [M.dongRow(d)] : N.dongTable;
+    const g = [0, 1, 2].map((k) => rows.reduce((a, r) => a + r["g" + (k + 1)], 0)), tot = g[0] + g[1] + g[2];
+    let acc = 0; const stops = g.map((v, k) => { const a = acc; acc += v / tot * 100; return `${G[k]} ${a.toFixed(1)}% ${acc.toFixed(1)}%`; });
+    $("pie").style.background = `conic-gradient(${stops.join(",")})`;
+    $("pie").setAttribute("aria-label", `빈집 ${tot}호: 1등급 ${g[0]}, 2등급 ${g[1]}, 3등급 ${g[2]}`);
+    $("pieKv").innerHTML = `<tr><td>${d ? esc(d) : "남구 전체"}</td><td><span data-n="${tot}">${tot}</span> 호</td></tr>`
+      + ["1등급 (양호)", "2등급", "3등급 (불량)"].map((l, k) => `<tr><td><span class="dot" style="background:${G[k]}"></span>${l}</td><td>${g[k]} 호</td></tr>`).join("")
+      + (d ? `<tr class="sep"><td>남구 전체</td><td>${N.dongTable.reduce((a, r) => a + r.vacant, 0)} 호</td></tr>` : `<tr class="sep"><td>빈집 가장 많은 동</td><td>${esc([...N.dongTable].sort((a, b) => b.vacant - a.vacant)[0].dong)}</td></tr>`);
+    // ② 시설 접근 비율 (지금 → 정비 후)
+    const A = d ? AGG[t][d] : { ...all(t) }; if (!d) A.after = A.out - RUN[t].newly;   // 남구 전체는 엔진 값과 같게
+    const before = 1 - A.out / A.tot, after = 1 - A.after / A.tot;
+    $("covTitle").textContent = `${s.label} 접근 비율`;
+    $("covSub").textContent = `직선 ${s.radius}m · ${s.target_label}`;
+    $("kpi3").innerHTML = `<div class="side">지금<b>${pct(before)}%</b></div>
+      <div class="mid">정비 후<b><span id="kAfter">${pct(after)}</span><small>%</small></b></div>
+      <div class="side">새로 들어옴<b>+${ko(A.out - A.after)}명</b></div>`;
+    $("covKv").innerHTML = `<tr><td>${d ? esc(d) : "남구"} ${esc(s.target_label)}</td><td>${ko(A.tot)} 명</td></tr><tr><td>정비 후에도 먼 주민</td><td>${ko(A.after)} 명</td></tr>`;
+    // ③ 시설에서 먼 주민 상위 5개 동
+    const top = Object.entries(AGG[t]).map(([dong, v]) => ({ dong, out: v.out })).sort((a, b) => b.out - a.out).slice(0, 5), max = top[0].out || 1;
+    $("barTitle").textContent = `${s.label}에서 먼 ${s.target_label}`;
+    $("bars").innerHTML = top.map((r) => `<div class="r"><span>${esc(r.dong)}</span><span class="t"><i data-w="${(r.out / max * 100).toFixed(1)}" style="${r.dong === d ? "background:#D3166F" : ""}"></i></span><b>${ko(r.out)}명</b></div>`).join("");
+    requestAnimationFrame(() => document.querySelectorAll("#bars i").forEach((i) => (i.style.width = i.dataset.w + "%")));
+    if (animate) { count($("kAfter"), after * 100, 1); const n = document.querySelector("[data-n]"); if (n) count(n, tot); }
+  }
+
+  // 현황 카드가 화면에 들어오면 떠오르며 나타남
+  render(false);
+  const cards = document.querySelectorAll(".stat-card");
+  if ("IntersectionObserver" in window) {
+    let first = true;
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); if (first) { first = false; render(true); } io.unobserve(e.target); } }), { threshold: 0.25 });
+    cards.forEach((c) => io.observe(c));
+  } else cards.forEach((c) => c.classList.add("in"));
+
+  // 히어로 숫자 올라가기
+  setTimeout(() => document.querySelectorAll(".facts [data-count]").forEach((el) => count(el, +el.dataset.count)), 1100);
+  $("sources").textContent = "출처: " + N.sources.join(" · ");
 })();

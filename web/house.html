@@ -3,69 +3,92 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RE:ZIP 빈집 용도 추천</title>
+<title>RE:ZIP 빈집 용도 추천 · 대구 남구</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;800&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="rezip.css">
+<link rel="stylesheet" href="app.css">
+<style>
+  .mapview .mapfig > svg { height:100%; }
+  .map-summary .bignum { font-size:34px; } .map-summary .eyebrow { font-size:12.5px; } .map-summary .hero-line { font-size:13px; margin-top:4px; }
+  .map-summary .hero-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); margin-top:10px; gap:6px; } .map-summary .kpi { padding:7px 9px; } .map-summary .kpi .v { font-size:15px; }
+  .map-summary.c-hero { display:block; max-width:340px; }
+  .lnb .ocard { border-radius:6px; }
+  .lnb select.input, .lnb input.input { font-size:15px; min-height:40px; }
+  .drawer-body .card { border-radius:10px; }
+  .drawer-foot .btn { min-height:32px; font-size:13px; }
+  body.drawer-on .rzc-btn { right:calc(var(--drawer-w) + 16px); }
+  @media (max-width:900px) { body.drawer-on .rzc-btn { display:none; } .map-summary.c-hero { max-width:none; } }
+  
+</style>
 </head>
-<body>
-<header class="topnav">
-  <a class="logo" href="index.html">RE:ZIP <b>AI</b></a>
-  <span class="where">대구 남구</span>
-  <nav aria-label="페이지"><a href="plan.html">정비 계획</a><a href="house.html" aria-current="page">용도 추천</a><a href="town.html">우리 동네</a></nav>
-</header>
-
-<main class="layout">
-  <div class="c-left">
-    <section class="card m1" aria-label="내 빈집 위치">
-      <h2>내 빈집 위치</h2>
-      <div class="field">
-        <label for="dong">1. 빈집이 있는 동</label>
-        <select id="dong" class="input"></select>
-      </div>
-      <div class="field">
-        <label for="addr">2. 지도에서 위치를 누르거나 주소 검색</label>
+<body class="app" data-intro-key="house" data-intro-title="빈집 용도 추천이란?" data-intro-text="'빈집 용도 추천'에서는 지도에서 빈집 위치를 누르면, 주차장과 쉼터·소공원 중 무엇으로 바꿀 때 새로 이용할 수 있는 주민이 더 많은지 알려 줍니다.<br>대구시·남구 조례의 지원 조건과 소유자 안내문 초안도 볼 수 있습니다.">
+<div class="gnb">
+  <a class="logo" href="index.html">RE:ZIP <b>AI</b><small>대구 남구 빈집 활용</small></a>
+  <nav aria-label="페이지"><a href="plan.html">정비 계획</a><a href="house.html" aria-current="page">빈집 용도 추천</a><a href="town.html">우리 동네</a><a href="sim.html">방식 설명</a></nav>
+  <div class="util"><button type="button" data-intro-open>이용안내 <span class="q">?</span></button><button type="button" data-tour-open>사용법 둘러보기</button></div>
+</div>
+<div class="app-body">
+  <aside class="lnb" id="controls" aria-label="빈집 용도 추천 조건">
+    <div class="lnb-in">
+      <h1 class="lnb-title">빈집 용도 추천</h1>
+      <p class="lnb-desc">내 빈집을 무엇으로 바꾸면 동네에 가장 도움이 될까?</p>
+      <ol class="stepper" style="--n:2" data-tour="1" data-tour-title="① 빈집 위치 → 용도 비교" data-tour-text="빈집 위치를 정하면 용도별 효과가 바로 계산되고, ② 용도 비교로 넘어갑니다.">
+        <li><button type="button" data-step="1"><span class="num">1</span><b>빈집 위치</b><span>지도·주소</span></button></li>
+        <li><button type="button" data-step="2"><span class="num">2</span><b>용도 비교</b><span>주차장·쉼터</span></button></li>
+      </ol>
+      <div class="step-body" data-step="1">
+        <label for="addr">주소로 찾거나 지도에서 빈집 위치를 누르세요</label>
         <div class="searchrow"><input type="search" id="addr" class="input" placeholder="예: 대명로 162" autocomplete="off"><button class="btn" id="addrBtn" type="button">검색</button></div>
         <div class="hint" id="addrMsg" style="margin-top:6px"></div>
+        <p class="hint" style="margin:12px 0 0">지도 위쪽에서 동을 고르면 그 동으로 확대됩니다.</p>
       </div>
-    </section>
+      <div class="step-body" data-step="2">
+        <label>용도별로 새로 이용할 수 있는 주민 <button type='button' class='info-btn' data-info='house' aria-label='계산 방법 보기' aria-expanded='false'>?</button></label>
+        <div class="opts" id="uses" role="radiogroup" aria-label="용도"></div>
+      </div>
+      <button type="button" class="btn-analyze" data-open-drawer data-tour="2" data-tour-title="② 분석 결과 보기" data-tour-text="이 자리 주변 시설, 대구시·남구 지원 조건, AI 안내문 초안을 오른쪽 결과 창에서 봅니다.">분석 결과 보기</button>
+    </div>
+  </aside>
+  <button type="button" class="lnb-toggle" aria-label="조건 패널 접기" aria-expanded="true"><span>‹</span></button>
 
-    <section class="card m4" aria-label="용도 비교">
-      <h2>용도 비교</h2>
-      <div class="opts" id="uses" role="radiogroup" aria-label="용도"></div>
-    </section>
-  </div>
-
-  <section class="card c-hero m2" id="hero" aria-live="polite"></section>
-
-  <section class="card c-view m3">
-    <div class="view-head"><h2 id="viewTitle">대구 남구</h2></div>
-    <div class="mapfig single" id="mapfig">
+  <div class="mapview">
+    <div class="map-top" data-tour="3" data-tour-title="③ 동으로 확대" data-tour-text="동을 고르면 지도가 그 동으로 확대됩니다."><span class="pin" aria-hidden="true">●</span>대구광역시 남구<select id="dong" aria-label="빈집이 있는 동 선택"></select></div>
+    <section class="map-summary c-hero" id="hero" aria-live="polite"></section>
+    <div class="mapfig single" id="mapfig" data-tour="4" data-tour-title="④ 빈집 위치 누르기" data-tour-text="지도에서 빈집 위치를 누르면 그 자리에 쉼터·주차장이 생길 때의 효과를 계산합니다. 가운데 막대로 지금과 바꾼 뒤를 비교할 수 있습니다.">
       <svg id="map" class="pick" viewBox="0 0 600 560" role="img" aria-label="대구 남구 지도, 눌러서 빈집 위치 선택"></svg>
       <span class="phase-tag l">지금</span><span class="phase-tag r" id="afterTag">바꾼 뒤</span>
       <div class="swipe" id="swipe" role="slider" tabindex="0" aria-label="지금과 바꾼 뒤 비교 위치" aria-valuemin="0" aria-valuemax="100"></div>
     </div>
-    <div class="legend" id="legend"></div>
-    <div class="view-foot">
-      <span class="hint">출처: SGIS 2024 집계구 인구 · 공공데이터포털 주차장·도시공원 표준데이터 · 남구 동별 빈집(2025.6) · 거리는 직선, 정비비는 가정값</span>
-      <button class="btn sm" id="copyLink" type="button">이 화면 링크 복사</button>
+    <div class="tools" role="toolbar" aria-label="지도 도구">
+      <button type="button" id="toolSwipe"><svg viewBox="0 0 24 24"><path d="M12 3v18M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg>전·후 반반</button>
+      <button type="button" data-intro-open><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17.5v.1"/></svg>도움말</button>
     </div>
-  </section>
-
-  <div class="c-side">
-    <section class="card m5" id="report" aria-live="polite"></section>
-    <section class="card m6" id="support"></section>
-    <details class="card card-more m7">
-      <summary><h2>AI 설명 · 안내문 초안</h2></summary>
-      <div id="aiBox" hidden>
-        <div class="ai-actions"><button class="btn primary" id="aiExplain" type="button">AI 활용 설명</button><button class="btn primary" id="aiLetter" type="button">소유자 안내문 초안</button></div>
-        <div id="aiStatus" class="hint" role="status" style="margin-top:8px"></div>
-        <div id="aiOut" class="explain" hidden></div>
-        <button class="btn sm" id="aiCopy" hidden style="margin-top:8px" type="button">복사</button>
-      </div>
-      <p class="hint" id="aiOff" style="margin:0">AI 설명은 배포 서버에 AI 키가 설정되어 있으면 나타납니다. 조례 질문은 오른쪽 아래 버튼을 쓰세요.</p>
-    </details>
+    <div class="map-legend"><div class="legend" id="legend"></div></div>
+    <span id="viewTitle" hidden></span>
   </div>
-</main>
-<footer id="sources"></footer>
+
+  <div class="dim" id="dim"></div>
+  <aside class="drawer" id="drawer" aria-hidden="true" aria-label="분석 결과">
+    <div class="drawer-head"><h2>분석 결과</h2><button type="button" class="x" aria-label="결과 창 닫기">×</button></div>
+    <div class="drawer-body">
+      <section class="card" id="report" aria-live="polite"></section>
+      <section class="card" id="support"></section>
+      <details class="card card-more">
+        <summary><h2>AI 설명 · 안내문 초안</h2></summary>
+        <div id="aiBox" hidden>
+          <div class="ai-actions"><button class="btn primary" id="aiExplain" type="button">AI 활용 설명</button><button class="btn primary" id="aiLetter" type="button">소유자 안내문 초안</button></div>
+          <div id="aiStatus" class="hint" role="status" style="margin-top:8px"></div>
+          <div id="aiOut" class="explain" hidden></div>
+          <button class="btn sm" id="aiCopy" hidden style="margin-top:8px" type="button">복사</button>
+        </div>
+        <p class="hint" id="aiOff" style="margin:0">AI 설명은 배포 서버에 AI 키가 설정되어 있으면 나타납니다.</p>
+      </details>
+    </div>
+    <div class="drawer-foot"><span class="hint">출처: SGIS 2024 · 주차장·도시공원 표준데이터 · 남구 동별 빈집(2025.6) · 직선 거리 · 정비비 가정값</span><button class="btn sm" id="copyLink" type="button">이 화면 링크 복사</button></div>
+  </aside>
+</div>
+<footer id="sources" hidden></footer>
 
 <script src="info.js"></script>
 <script src="namgu_data.js"></script>
@@ -73,6 +96,7 @@
 <script src="ai-client.js"></script>
 <script src="rezip-map.js"></script>
 <script src="house.js"></script>
+<script src="shell.js"></script>
 <script src="chat.js" defer></script>
 </body>
 </html>
