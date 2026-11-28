@@ -9,7 +9,7 @@
     owner: "빈집 소유자 · 우리 동의 정비 필요성과 지원 제도",
     resident: "지역 주민 · 우리 집 주변 시설",
   };
-  const state = { role: null, type: "shelter", bi: {}, metric: "out", view: 2, ownerDong: N.dongTable[0].dong, home: null };
+  const state = { role: null, type: "shelter", bi: {}, metric: "out", phase: "after", view: 2, ownerDong: N.dongTable[0].dong, home: null };
   for (const t in T) state.bi[t] = Math.max(0, N.budgets[t].indexOf(DEFAULT_BUDGET[t]));
 
   const $ = (id) => document.getElementById(id);
@@ -57,6 +57,18 @@
   });
   const METRICS = { out: "이용권 밖 인구", vacant: "빈집 수", pop: "인구" };
   $("metric").innerHTML = Object.entries(METRICS).map(([k, v]) => `<button data-v="${k}" class="${k === state.metric ? "on" : ""}">${v}</button>`).join("");
+  if ($("phase")) $("phase").addEventListener("click", (e) => {
+    const v = e.target.dataset.v; if (!v) return;
+    state.phase = v; [...$("phase").children].forEach((b) => b.classList.toggle("on", b === e.target)); draw();
+  });
+  // 선택한 정비 위치들의 이용권(직선 반경)에 들어가는 격자
+  // Python 엔진과 똑같이 100m 정수 격자 좌표로 판정한다 (경계선 격자 판정 차이 방지)
+  const coveredBy = (picks, r) => {
+    const r2 = (r / N.cell_m) ** 2 + 1e-9;
+    const centers = picks.map((p) => N.cells[p.ci]);
+    return N.cells.map((c) => centers.some((o) => (c.ix - o.ix) ** 2 + (c.iy - o.iy) ** 2 <= r2));
+  };
+  const isOut = (c, t) => (c.o ? c.o[t] === 1 : c.g[t] > 0.5); // 지금 이용권 밖인 격자
   $("metric").addEventListener("click", (e) => {
     const v = e.target.dataset.v; if (!v) return;
     state.metric = v; [...$("metric").children].forEach((b) => b.classList.toggle("on", b === e.target)); draw();
@@ -135,6 +147,7 @@
       "[근거] 대구광역시 빈집 및 소규모주택 정비 조례 제31조제1항제7호 (2026.10.30 시행본)",
     ].filter((l, i, arr) => l !== "" || (arr[i - 1] !== "" && i > 0));
     $("explain").textContent = lines.join("\n");
+    renderBeforeAfter();
 
     const key = state.type + "_out_pop";
     const rows = [...N.dongTable].sort((x, y) => y[key] - x[key]);
@@ -144,6 +157,30 @@
       <td><span class="val">${ko(r[key])}명</span> <span class="hint">(${Math.round(r[state.type + "_out"] * 100)}%)</span>
         <div class="bar"><i style="width:${(r[key] / max * 100).toFixed(1)}%"></i></div></td>
       <td class="num">${byDong[r.dong] ? `<span class="tag ok">${byDong[r.dong]}곳</span>` : ""}</td></tr>`).join("");
+  }
+
+  function renderBeforeAfter() {
+    const box = $("beforeAfter"); if (!box) return;
+    const t = state.type, s = T[t], tgt = s.target, sel = runs()[state.view];
+    const cov = coveredBy(sel.picks, s.radius);
+    const by = {};
+    N.cells.forEach((c, i) => {
+      if (!isOut(c, t)) return;                        // 지금 이용권 밖인 격자만
+      const d = (by[c.dong] = by[c.dong] || { before: 0, after: 0 });
+      d.before += c[tgt]; if (!cov[i]) d.after += c[tgt];
+    });
+    const rows = Object.entries(by).map(([dong, v]) => ({ dong, before: Math.round(v.before), after: Math.round(v.after) }))
+      .filter((r) => r.before >= 1).sort((a, b) => b.before - a.before);
+    const max = Math.max(...rows.map((r) => r.before)) || 1;
+    const tb = Object.values(by).reduce((x, v) => x + v.before, 0);
+    const ta = tb - sel.newly;   // 감소분은 엔진의 공식 값(비교표의 '새로 이용권에 들어온 인구')과 항상 같게
+    const pctTxt = (b, a) => (b ? `−${Math.round((1 - a / b) * 100)}%` : "");
+    $("baTitle").textContent = `${s.label} · ${sel.method}`;
+    $("baTotal").textContent = `남구 전체: 이용권 밖 ${s.target_label} ${ko(tb)}명 → ${ko(ta)}명 (${ko(tb - ta)}명 감소, ${pctTxt(tb, ta)}). 동별 값은 반올림해 합계와 1~2명 다를 수 있습니다.`;
+    box.innerHTML = rows.map((r) => `<div class="ba" title="${esc(r.dong)}: 정비 전 ${ko(r.before)}명 → 정비 후 ${ko(r.after)}명">
+      <span class="ba-name">${esc(r.dong)}</span>
+      <span class="ba-bars"><i class="b" style="width:${(r.before / max * 100).toFixed(1)}%"></i><i class="a" style="width:${(r.after / max * 100).toFixed(1)}%"></i></span>
+      <span class="ba-val">${ko(r.before)} → <b>${ko(r.after)}</b>${r.after < r.before ? ` <span class="ba-cut">${pctTxt(r.before, r.after)}</span>` : ""}</span></div>`).join("");
   }
 
   function renderOwner() {
@@ -206,9 +243,13 @@
     if (!(state.role === "admin" && state.metric !== "out")) {
       const tgt = s.target, max = Math.max(...N.cells.map((c) => c.g[t] * c[tgt])) || 1;
       const half = N.cell_m * scale / 2;
-      cellsSvg = N.cells.map((c) => {
+      const after = state.role === "admin" && state.phase === "after";
+      const cov = after ? coveredBy(runs()[state.view].picks, s.radius) : null;
+      cellsSvg = N.cells.map((c, i) => {
         const [x, y] = P(c.lonlat);
         if (c.pop < 3) return `<rect x="${(x - half).toFixed(1)}" y="${(y - half).toFixed(1)}" width="${(2 * half).toFixed(1)}" height="${(2 * half).toFixed(1)}" fill="#DCE8DA"/>`; // 1ha당 3명 미만: 산지 등
+        if (cov && cov[i]) return isOut(c, t)   // 정비 후: 이용권 밖이던 곳이 새로 들어옴
+          ? `<rect x="${(x - half).toFixed(1)}" y="${(y - half).toFixed(1)}" width="${(2 * half).toFixed(1)}" height="${(2 * half).toFixed(1)}" fill="#2F6DB5" fill-opacity="${(0.25 + 0.5 * Math.min(1, c[tgt] / 150)).toFixed(2)}"/>` : "";
         const v = c.g[t] * c[tgt] / max; if (v < 0.02) return "";
         return `<rect x="${(x - half).toFixed(1)}" y="${(y - half).toFixed(1)}" width="${(2 * half).toFixed(1)}" height="${(2 * half).toFixed(1)}" fill="#D9822B" fill-opacity="${(0.12 + 0.7 * Math.sqrt(v)).toFixed(2)}"/>`;
       }).join("");
@@ -224,7 +265,7 @@
       ? `<rect x="${x - 4 * z}" y="${y - 4 * z}" width="${8 * z}" height="${8 * z}" fill="#fff" stroke="${COLOR[t]}" stroke-width="${2.5 * z}"><title>${esc(f.name)}</title></rect>`
       : `<circle cx="${x}" cy="${y}" r="${4.5 * z}" fill="#fff" stroke="${COLOR[t]}" stroke-width="${2.5 * z}"><title>${esc(f.name)}</title></circle>`; }).join("");
     let picks = [];
-    if (state.role === "admin") picks = runs()[state.view].picks;
+    if (state.role === "admin") picks = state.phase === "before" ? [] : runs()[state.view].picks;
     else picks = N.runs[t][DEFAULT_BUDGET[t]][2].picks;
     const rad = s.radius * scale;
     const pk = picks.map((p) => { const [x, y] = P(p.lonlat);
@@ -240,9 +281,11 @@
     }
     $("map").innerHTML = dongs + cellsSvg + cand + outline + pk + sup + sel + home + names;
     const viewName = state.role === "admin" ? runs()[state.view].method : "구청 추천 조합";
-    $("mapTitle").textContent = `대구 남구 · ${viewName} · 색: ${label}`;
+    const phaseName = state.role === "admin" && state.metric === "out" ? (state.phase === "before" ? " · 정비 전" : " · 정비 후") : "";
+    $("mapTitle").textContent = `대구 남구 · ${viewName}${phaseName} · 색: ${label}`;
     $("legend").innerHTML = `
-      <span><span class="sw" style="background:#D9822B;opacity:.7"></span>${s.label}이(가) 멀어 불편한 ${s.target_label}</span>
+      <span><span class="sw" style="background:#D9822B;opacity:.7"></span>${s.label}이(가) 멀어 불편한 ${s.target_label}${state.role === "admin" && state.phase === "after" ? " (정비 후에도 남는 곳)" : ""}</span>
+      ${state.role === "admin" && state.phase === "after" && state.metric === "out" ? `<span><span class="sw" style="background:#2F6DB5;opacity:.6"></span>정비 후 새로 이용권(직선 ${s.radius}m)에 들어온 곳</span>` : ""}
       <span><span class="sw" style="background:#DCE8DA"></span>인구 희박 (1ha당 3명 미만, 앞산 일대)</span>
       <span><span class="sw" style="background:#fff;border:2px solid ${COLOR[t]};${t === "shelter" ? "border-radius:50%" : ""}"></span>기존 ${s.label}</span>
       <span><span class="sw" style="background:${COLOR[t]};border-radius:50%"></span>우선 조사 후보구역 (원: 직선 ${s.radius}m)</span>

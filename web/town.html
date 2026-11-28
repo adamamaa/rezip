@@ -143,6 +143,15 @@
   .lawref a { color:var(--head); }
   .gbar { display:flex; height:6px; border-radius:3px; overflow:hidden; margin-top:4px; background:var(--light); }
   .gbar i { display:block; height:100%; }
+  .ba-legend { display:flex; gap:14px; align-items:center; font-size:12px; color:var(--muted); margin:-4px 0 6px; flex-wrap:wrap; }
+  .ba-legend i { display:inline-block; width:12px; height:8px; border-radius:2px; margin-right:5px; vertical-align:middle; }
+  .ba-legend i.b, .ba i.b { background:#C96E1E; } .ba-legend i.a, .ba i.a { background:#2F6DB5; }
+  .ba { display:grid; grid-template-columns:62px minmax(0,1fr) auto; gap:8px; align-items:center; padding:4px 0; font-size:13px; }
+  .ba-bars { display:flex; flex-direction:column; gap:2px; }
+  .ba-bars i { display:block; height:7px; border-radius:0 4px 4px 0; min-width:1px; }
+  .ba-val { font-variant-numeric:tabular-nums; white-space:nowrap; font-size:12px; color:var(--navy); }
+  .ba-cut { color:#2F6DB5; font-weight:600; }
+  .maptools .seg + .seg { margin-left:6px; }
 </style>
 </head>
 <body>
@@ -190,7 +199,7 @@
     <div class="mapwrap">
       <div class="card c-map">
         <h2 id="mapTitle">지도</h2>
-        <div class="for-admin maptools"><span class="hint">지도 색깔</span><div class="seg" id="metric"></div></div>
+        <div class="for-admin maptools"><span class="hint">지도 색깔</span><div class="seg" id="metric"></div><div class="seg" id="phase" style="flex:0 0 auto"><button data-v="before">정비 전</button><button data-v="after" class="on">정비 후</button></div></div>
         <p class="maphint for-resident">지도에서 우리 집과 가까운 곳을 눌러 주세요.</p>
         <svg id="map" viewBox="0 0 600 560" role="img" aria-label="대구 남구 지도"></svg>
         <div class="legend" id="legend"></div>
@@ -207,6 +216,10 @@
           <button class="btn" id="aiCopy" hidden>복사</button>
         </div>
         <p class="hint" id="aiOff">AI 설명은 claude.ai에서 열거나, 배포 서버에 AI 키가 설정되어 있으면 나타납니다.</p>
+        <h2 style="margin-top:18px">정비 전후 비교 <span class="hint" style="font-weight:normal" id="baTitle"></span></h2>
+        <div class="ba-legend"><span><i class="b"></i>정비 전</span><span><i class="a"></i>정비 후</span><span class="hint">이용권 밖 수요 인구 (명)</span></div>
+        <div id="beforeAfter"></div>
+        <p class="hint" id="baTotal"></p>
         <h2 style="margin-top:18px">동별 현황 <span class="hint" style="font-weight:normal">이용권 밖 인구 많은 순</span></h2>
         <div style="overflow-x:auto"><table>
           <thead><tr><th>동</th><th class="num">빈집 <span style="font-weight:400">(등급)</span></th><th class="num">인구</th><th>이용권 밖 인구</th><th class="num">후보구역</th></tr></thead>

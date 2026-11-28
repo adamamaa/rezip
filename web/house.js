@@ -40,7 +40,7 @@
       const planned = N.runs[t][DEFAULT_BUDGET[t]][2].picks;
       let newly = 0, overlap = 0;
       for (const c of N.cells) {
-        if (distM(c.lonlat, ll) > r || c.g[t] <= 0.5) continue; // g > 0.5 ⇔ 지금 도보권 밖
+        if (distM(c.lonlat, ll) > r || !(c.o ? c.o[t] === 1 : c.g[t] > 0.5)) continue; // 지금 이용권 밖인 격자만
         newly += c[dem];
         if (planned.some((p) => distM(p.lonlat, c.lonlat) <= r)) overlap += c[dem]; // 구 계획 위치와 겹치는 주민
       }

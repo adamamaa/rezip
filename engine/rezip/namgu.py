@@ -237,7 +237,7 @@ def run_budget(scn: Scenario, budget: int):
         picks = []
         for o in r.picks:
             c = cells[int(o.candidate[1:])]
-            picks.append({"dong": c["dong"], "cost": o.cost, "solo": round(standalone(scn, o, p)), "vac": round(c["vac"], 1),
+            picks.append({"dong": c["dong"], "cost": o.cost, "solo": round(standalone(scn, o, p)), "vac": round(c["vac"], 1), "ci": int(o.candidate[1:]),
                           "lonlat": [round(v, 6) for v in proj.inv(c["x"], c["y"])]})
         covered = set().union(*[o.covers for o in r.picks]) if r.picks else set()
         gap = scn.extra["gap"]  # 지금 도보권 밖에 살던 사람만 '새로 걸어갈 수 있게 된 인구'로 센다
@@ -266,8 +266,10 @@ def export_web(path: Path):
         "dongs": [{"name": d["properties"]["name"], "geometry": d["geometry"]} for d in any_scn.extra["dongs"]],
         "dongTable": dong_table(scns),
         "supply": {t: [{"name": s["name"], "lonlat": [s["lon"], s["lat"]]} for s in v] for t, v in any_scn.extra["supply"].items()},
-        "cells": [{"lonlat": [round(v, 6) for v in proj.inv(c["x"], c["y"])], "dong": c["dong"], "pop": round(c["pop"], 1),
-                   "pop65": round(c["pop65"], 1), "vac": round(c["vac"], 2), "cand": c["pop"] >= 1 and c["vac"] >= VAC_MIN, "g": {t: scns[t].extra["gap"][i]["g"] for t in TYPES}} for i, c in enumerate(cells)],
+        "cells": [{"lonlat": [round(v, 6) for v in proj.inv(c["x"], c["y"])], "dong": c["dong"], "pop": round(c["pop"], 2),
+                   "pop65": round(c["pop65"], 2), "vac": round(c["vac"], 2), "cand": c["pop"] >= 1 and c["vac"] >= VAC_MIN,
+                   "ix": int(c["x"] // CELL_M), "iy": int(c["y"] // CELL_M),
+                   "o": {t: int(scns[t].extra["gap"][i]["out"]) for t in TYPES}, "g": {t: scns[t].extra["gap"][i]["g"] for t in TYPES}} for i, c in enumerate(cells)],
         "runs": runs,
         "sources": ["행정동 경계 © OpenStreetMap contributors (ODbL)", "남구 동별 빈집 현황 (data.go.kr 15114199, 2025.6.1)",
                     "전국주차장정보표준데이터 (data.go.kr 15012896)", "전국도시공원정보표준데이터 (data.go.kr)",
