@@ -23,13 +23,10 @@
 </style>
 </head>
 <body>
-<header>
-  <h1>RE:ZIP · 우리 동네</h1>
-  <span class="sub">대구 남구 · 우리 집에서 주차장·공원이 얼마나 가까울까</span>
-  <span class="badge">실제 공공데이터</span>
-  <span class="spacer"></span>
-  <a class="btn" href="house.html"><span class="long">빈집 용도 추천</span><span class="short">용도 추천</span></a>
-  <a class="btn" href="index.html"><span class="long">처음으로</span><span class="short">처음</span></a>
+<header class="topnav">
+  <a class="logo" href="index.html">RE:ZIP <b>AI</b></a>
+  <span class="where">대구 남구</span>
+  <nav aria-label="페이지"><a href="plan.html">정비 계획</a><a href="house.html">용도 추천</a><a href="town.html" aria-current="page">우리 동네</a></nav>
 </header>
 
 <main class="layout">
@@ -49,7 +46,7 @@
     <section class="card m5" aria-label="남구 전체">
       <h2>남구 전체</h2>
       <div class="city" id="city"></div>
-      <p class="hint" style="margin:10px 0 0">정비 후는 구청 추천 조합(주차장 예산 1억 2천만원, 쉼터 8천만원 기준)의 예시입니다.</p>
+      <p class="hint" style="margin:10px 0 0">정비 후는 구청 추천 조합(주차장 1억 2천만원, 쉼터 8천만원)의 예시이며, 정비 위치는 실제 빈집이 아니라 우선 조사 구역입니다. <a href="house.html" style="color:var(--head)">빈집 소유자라면 →</a></p>
     </section>
   </div>
 
@@ -71,11 +68,6 @@
 
   <div class="c-side">
     <section class="card m4" id="report" aria-live="polite"></section>
-    <section class="card m6">
-      <h2>정비 계획이란</h2>
-      <p class="hint" style="margin:0;font-size:13px">남구가 빈집을 철거해 주차장·쉼터로 바꿀 때, 지금 시설이 먼 주민이 가장 많이 혜택을 보는 자리를 계산한 예시입니다. 표시된 위치는 실제 빈집이 아니라 우선 조사할 구역입니다.</p>
-      <p style="margin:10px 0 0"><a class="btn sm" href="house.html">우리 동네 빈집 소유자라면: 빈집 용도 추천 →</a></p>
-    </section>
   </div>
 </main>
 <footer id="sources"></footer>

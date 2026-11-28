@@ -7,13 +7,10 @@
 <link rel="stylesheet" href="rezip.css">
 </head>
 <body>
-<header>
-  <h1>RE:ZIP · 빈집 용도 추천</h1>
-  <span class="sub">대구 남구 · 이 빈집을 무엇으로 바꾸면 좋을까</span>
-  <span class="badge">실제 공공데이터</span>
-  <span class="spacer"></span>
-  <a class="btn" href="plan.html"><span class="long">구 전체 정비 계획</span><span class="short">정비 계획</span></a>
-  <a class="btn" href="index.html"><span class="long">처음으로</span><span class="short">처음</span></a>
+<header class="topnav">
+  <a class="logo" href="index.html">RE:ZIP <b>AI</b></a>
+  <span class="where">대구 남구</span>
+  <nav aria-label="페이지"><a href="plan.html">정비 계획</a><a href="house.html" aria-current="page">용도 추천</a><a href="town.html">우리 동네</a></nav>
 </header>
 
 <main class="layout">
@@ -34,11 +31,6 @@
     <section class="card m4" aria-label="용도 비교">
       <h2>용도 비교</h2>
       <div class="opts" id="uses" role="radiogroup" aria-label="용도"></div>
-      <h3>그 밖에 가능한 용도 <span class="hint" style="font-weight:400">시설 위치 데이터가 없어 효과는 계산하지 않음</span></h3>
-      <ul class="info hint" style="font-size:12px">
-        <li>운동시설·공용텃밭·녹지공간: 철거 후 공공용지로 제공</li>
-        <li>주거·창작공간·공동이용시설(공동작업방·회의실 등): 리모델링 후 반값 임대 3년 이상</li>
-      </ul>
     </section>
   </div>
 

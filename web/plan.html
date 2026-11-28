@@ -88,7 +88,7 @@
   .stack-legend span { display:inline-flex; align-items:center; gap:5px; }
   .stack-legend b { color:var(--navy); font-variant-numeric:tabular-nums; }
   .sw { width:12px; height:12px; display:inline-block; border-radius:3px; flex:none; }
-  .hero-kpis { display:grid; grid-template-columns:repeat(2,minmax(130px,1fr)); gap:10px; }
+  .hero-kpis { display:grid; grid-template-columns:minmax(150px,1fr); gap:10px; }
   .kpi { background:var(--light); border-radius:8px; padding:10px 12px; }
   .kpi .k { color:var(--muted); font-size:12px; }
   .kpi .v { font-size:20px; font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; }
@@ -210,7 +210,7 @@
     .view-foot { margin:14px -14px -14px; padding:10px 14px; }
     .hero-nums .to { font-size:38px; }
     .hero-nums .from { font-size:22px; }
-    .hero-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .hero-kpis { display:none; }
     .methods { display:grid; grid-template-columns:1fr; }
     /* 계산기는 화면 아래에 고정 */
     .controls { position:fixed; left:0; right:0; bottom:0; z-index:5; border-radius:14px 14px 0 0; border:0; border-top:1px solid var(--line);
@@ -233,16 +233,24 @@
     table.stack td.title::before { display:none; }
     table.stack .gbar { margin-left:0; }
   }
+
+/* 공통 상단 메뉴 */
+header.topnav { background:#fff; border-bottom:1px solid var(--line); padding:0 24px; height:56px; display:flex; align-items:center; gap:10px; }
+header.topnav .logo { font-weight:800; font-size:18px; color:var(--navy); text-decoration:none; letter-spacing:-.3px; }
+header.topnav .logo b { color:var(--new); }
+header.topnav .where { color:var(--muted); font-size:13px; }
+header.topnav nav { margin-left:auto; display:flex; gap:2px; height:100%; }
+header.topnav nav a { display:flex; align-items:center; padding:0 12px; color:var(--muted); text-decoration:none; font-weight:600; font-size:14px; border-bottom:3px solid transparent; border-top:3px solid transparent; }
+header.topnav nav a:hover, header.topnav nav a:focus-visible { color:var(--navy); outline:none; }
+header.topnav nav a[aria-current=page] { color:var(--head); border-bottom-color:var(--head); }
+@media (max-width:640px) { header.topnav { padding:0 10px; height:52px; } header.topnav .where { display:none; } header.topnav nav a { padding:0 8px; font-size:13px; } }
 </style>
 </head>
 <body>
-<header>
-  <h1>RE:ZIP AI · 대구 남구</h1>
-  <span class="sub">행정 담당자 · 정비 위치와 소유자 접촉 우선순위</span>
-  <span class="badge">실제 공공데이터</span>
-  <span class="spacer"></span>
-  <a class="btn" href="house.html"><span class="long">빈집 용도 추천</span><span class="short">용도 추천</span></a>
-  <a class="btn" href="index.html"><span class="long">처음으로</span><span class="short">처음</span></a>
+<header class="topnav">
+  <a class="logo" href="index.html">RE:ZIP <b>AI</b></a>
+  <span class="where">대구 남구</span>
+  <nav aria-label="페이지"><a href="plan.html" aria-current="page">정비 계획</a><a href="house.html">용도 추천</a><a href="town.html">우리 동네</a></nav>
 </header>
 
 <main>
@@ -268,7 +276,6 @@
     <section class="card c-methods" aria-label="정비 위치를 고르는 방식">
       <h2>정비 위치를 고르는 방식</h2>
       <div class="methods" id="methods" role="radiogroup" aria-label="방식"></div>
-      <p class="hint" style="margin:10px 0 0">같은 예산으로 세 방식이 고른 정비 위치를 비교합니다. 숫자는 지금 이용권(직선 거리) 밖에 살다가 새로 이용권에 들어오는 주민이며, 같은 주민은 한 번만 셉니다.</p>
     </section>
   </div>
 
@@ -296,7 +303,7 @@
           <option value="out">색: 이용권 밖 수요</option><option value="vacant">색: 동별 빈집 수</option><option value="pop">색: 동별 인구</option>
         </select>
         <label><input type="checkbox" id="showCand"> 후보 격자 표시</label>
-        <span class="hint" id="swipeHint">가운데 막대를 좌우로 끌어 정비 전·후를 비교하세요. 동을 누르면 오른쪽에 동 리포트가 나옵니다.</span>
+        <span class="hint" id="swipeHint"></span>
       </div>
       <div class="mapfig" id="mapfig">
         <svg id="map" viewBox="0 0 600 560" role="img" aria-label="대구 남구 지도"></svg>

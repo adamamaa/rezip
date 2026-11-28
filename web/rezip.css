@@ -130,3 +130,14 @@ footer { color:var(--muted); font-size:12px; text-align:center; padding:8px 14px
   .m1 { order:1; } .m2 { order:2; } .m3 { order:3; } .m4 { order:4; } .m5 { order:5; } .m6 { order:6; } .m7 { order:7; }
 }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+
+/* 공통 상단 메뉴 */
+header.topnav { background:#fff; border-bottom:1px solid var(--line); padding:0 24px; height:56px; display:flex; align-items:center; gap:10px; }
+header.topnav .logo { font-weight:800; font-size:18px; color:var(--navy); text-decoration:none; letter-spacing:-.3px; }
+header.topnav .logo b { color:var(--new); }
+header.topnav .where { color:var(--muted); font-size:13px; }
+header.topnav nav { margin-left:auto; display:flex; gap:2px; height:100%; }
+header.topnav nav a { display:flex; align-items:center; padding:0 12px; color:var(--muted); text-decoration:none; font-weight:600; font-size:14px; border-bottom:3px solid transparent; border-top:3px solid transparent; }
+header.topnav nav a:hover, header.topnav nav a:focus-visible { color:var(--navy); outline:none; }
+header.topnav nav a[aria-current=page] { color:var(--head); border-bottom-color:var(--head); }
+@media (max-width:640px) { header.topnav { padding:0 10px; height:52px; } header.topnav .where { display:none; } header.topnav nav a { padding:0 8px; font-size:13px; } }

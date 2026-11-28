@@ -159,12 +159,7 @@
     $("hBar").setAttribute("aria-label", `이미 이용권 안 ${ko(segs[0])}명, 새로 들어옴 ${ko(segs[1])}명, 여전히 밖 ${ko(segs[2])}명`);
     $("hLegend").innerHTML = [["in", "이미 이용권 안", segs[0]], ["new", "정비로 새로 들어옴", segs[1]], ["out", "여전히 밖", segs[2]]]
       .map(([k, l, v]) => `<span><i class="sw" style="background:${C[k]}"></i>${l} <b>${ko(v)}명</b></span>`).join("");
-    const a = runs()[0], per = r.cost > 0 ? r.newly / (r.cost / 1000) : 0;
-    $("hKpis").innerHTML = `
-      <div class="kpi"><div class="k">새로 이용권에 들어온 ${esc(s.target_label)}</div><div class="v">${ko(r.newly)}<small>명</small></div></div>
-      <div class="kpi"><div class="k">정비</div><div class="v">${r.picks.length}<small>곳</small> · ${ko(r.cost)}<small>만원</small></div></div>
-      <div class="kpi"><div class="k">1천만원당 효과</div><div class="v">${ko(per)}<small>명</small></div></div>
-      <div class="kpi"><div class="k">빈집 많은 동부터 대비</div><div class="v">${state.view === 0 ? "기준" : (r.newly >= a.newly ? "+" : "−") + ko(Math.abs(r.newly - a.newly)) + "<small>명</small>"}</div></div>`;
+    $("hKpis").innerHTML = `<div class="kpi"><div class="k">정비</div><div class="v">${r.picks.length}<small>곳</small> · ${ko(r.cost)}<small>만원</small></div></div>`;
   }
 
   // ── 탭 ──
@@ -177,9 +172,9 @@
       table: `동별 이용권 밖 ${s.target_label}: 정비 전 → 정비 후 (${m.short})`,
     };
     const subs = {
-      map: `${s.label} · 예산 ${ko(budget())}만원 · 주황: ${s.label}이(가) 멀어 불편한 ${s.target_label}, 파랑: 정비로 새로 이용권에 들어온 곳`,
-      chart: `${s.label} · 세 방식 비교 · 그래프를 누르면 그 예산으로 바뀝니다`,
-      table: `${s.label} · 예산 ${ko(budget())}만원 · 열 제목을 누르면 정렬, 행을 누르면 동 리포트`,
+      map: `${s.label} · 예산 ${ko(budget())}만원`,
+      chart: `${s.label} · 그래프를 누르면 그 예산으로`,
+      table: `${s.label} · 예산 ${ko(budget())}만원 · 열 제목으로 정렬`,
     };
     $("viewTitle").textContent = titles[state.tab]; $("viewSub").textContent = subs[state.tab];
     if (state.tab === "map") drawMap();
@@ -195,7 +190,7 @@
     const half = N.cell_m * scale / 2, sq = (x, y) => `x="${(x - half).toFixed(1)}" y="${(y - half).toFixed(1)}" width="${(2 * half).toFixed(1)}" height="${(2 * half).toFixed(1)}"`;
     const swipe = state.metric === "out";
     $("mapfig").classList.toggle("single", !swipe);
-    $("swipeHint").textContent = swipe ? "가운데 막대를 좌우로 끌어 정비 전·후를 비교하세요. 동을 누르면 동 리포트가 나옵니다." : "동을 누르면 동 리포트가 나옵니다.";
+    $("swipeHint").textContent = swipe ? "막대를 끌어 전·후 비교 · 동을 누르면 리포트" : "동을 누르면 리포트";
     let fill = () => "#EEF3F8";
     if (!swipe) {
       const key = state.metric === "vacant" ? "vacant" : "pop", max = Math.max(...N.dongTable.map((x) => x[key]));

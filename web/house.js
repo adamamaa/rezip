@@ -63,15 +63,12 @@
         <div class="hero-kpis">${USES.map((t) => `<div class="kpi"><div class="k">${T[t].label}로 바꾸면</div><div class="v">${ko(R.uses[t].net)}<small>명</small></div></div>`).join("")}</div>`;
       return;
     }
-    const per = u.net / (s.cost / 1000);
     h.innerHTML = `<div><div class="eyebrow">${esc(R.dong)} · 이 빈집을 <b>${esc(s.label)}</b>(으)로 바꾸면 ${state.use === best.t ? '<span class="pill">추천</span>' : `<span class="pill gray">추천은 ${esc(T[best.t].label)}</span>`}</div>
       <div class="bignum">${ko(u.net)}<small>명</small></div>
       <p class="hero-line">지금은 직선 ${s.radius}m 안에 ${esc(s.label)}이(가) 없는 ${esc(s.target_label)}이 새로 이용할 수 있게 됩니다.${u.overlap > 0 ? ` <span class="hint">구 정비 계획과 겹치는 ${ko(u.overlap)}명은 뺀 값</span>` : ""}</p></div>
       <div class="hero-kpis">
         <div class="kpi"><div class="k">예상 정비비 (가정)</div><div class="v">${ko(s.cost)}<small>만원</small></div></div>
-        <div class="kpi"><div class="k">1천만원당 효과</div><div class="v">${ko(per)}<small>명</small></div></div>
         <div class="kpi"><div class="k">가장 가까운 기존 ${esc(s.label)}</div><div class="v">${u.near ? m10(u.near.d) : "없음"}</div></div>
-        <div class="kpi"><div class="k">다른 용도 (${esc(T[USES.find((x) => x !== state.use)].label)})</div><div class="v">${ko(R.uses[USES.find((x) => x !== state.use)].net)}<small>명</small></div></div>
       </div>`;
   }
 
@@ -118,8 +115,7 @@
       <h3>주변 기존 시설</h3>
       <ul class="list">${USES.map((t) => { const u = R.uses[t], s = T[t]; return `<li><i class="sw" style="background:${COLOR[t]}"></i> <b>${s.label}</b> ${u.already ? `<span class="pill">직선 ${s.radius}m 안</span>` : `<span class="pill warn">직선 ${s.radius}m 밖</span>`}<div class="hint">${u.near ? `${esc(u.near.name)} · 약 ${m10(u.near.d)}` : "없음"}</div></li>`; }).join("")}</ul>
       <h3>${esc(R.dong)} 수요 인구 중 시설이 이용권 안인 비율 <span class="hint" style="font-weight:400">세로선: 남구 평균</span></h3>
-      <div class="cmp">${cmp}</div>
-      <p class="hint" style="margin:8px 0 0">빈집 등급: 1등급 양호 → 3등급 불량. 3등급은 철거 후 공공용지, 1·2등급은 리모델링 활용도 검토할 수 있습니다. 내 빈집 등급은 남구청 실태조사로 확인하세요.</p>`;
+      <div class="cmp">${cmp}</div>`;
   }
 
   // ── 지원 제도 (추천에 따라 순서) ──
