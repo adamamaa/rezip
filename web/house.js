@@ -69,19 +69,19 @@
     const head = low
       ? `<p class="big">이 자리는 주변에 주차장·공원이 이미 가까워, 공공용지로 바꿔도 새로 혜택을 보는 주민이 많지 않습니다.</p>
          <p class="hint">리모델링 후 주거·창작공간·공동이용시설로 임대하는 방식(조례 제31조제1항제8호)을 검토해 보세요.</p>`
-      : `<p class="big">이 빈집은 <b>${T[best.t].label}</b>(으)로 바꾸면 가장 도움이 됩니다. 걸어서 ${T[best.t].radius}m 안에 ${T[best.t].label}이(가) 없던 ${T[best.t].target_label} <b>${ko(best.net)}명</b>이 새로 이용할 수 있게 됩니다.</p>`;
+      : `<p class="big">이 빈집은 <b>${T[best.t].label}</b>(으)로 바꾸면 가장 도움이 됩니다. 직선 ${T[best.t].radius}m 안에 ${T[best.t].label}이(가) 없던 ${T[best.t].target_label} <b>${ko(best.net)}명</b>이 새로 이용할 수 있게 됩니다.</p>`;
     const cards = ranked.map((u, i) => {
       const s = T[u.t];
       const lines = [
         u.near ? `이 자리에서 가장 가까운 기존 ${s.label}: ${esc(u.near.name)} (약 ${m10(u.near.d)})` : `동네에 기존 ${s.label}이(가) 없습니다`,
-        u.net > 0 ? `빈집 주변 ${s.radius}m 안에 살지만 지금은 ${s.label}이(가) 걸어서 ${s.radius}m 밖인 ${s.target_label} 수` : `빈집 주변 주민은 이미 ${s.label}을(를) 걸어서 이용할 수 있습니다`,
-        u.overlap > 0 ? `<span class="warn">구 정비 계획 위치(${esc(u.plan.dong)}, 약 ${m10(u.plan.d)})와 도보권이 겹쳐 ${ko(u.overlap)}명은 중복입니다. 위 숫자는 중복을 뺀 값입니다.</span>` : "",
+        u.net > 0 ? `빈집 주변 ${s.radius}m 안에 살지만 지금은 ${s.label}이(가) 직선 ${s.radius}m 밖인 ${s.target_label} 수` : `빈집 주변 주민은 이미 직선 ${s.radius}m 안에 ${s.label}이(가) 있습니다`,
+        u.overlap > 0 ? `<span class="warn">구 정비 계획 위치(${esc(u.plan.dong)}, 약 ${m10(u.plan.d)})와 이용권이 겹쳐 ${ko(u.overlap)}명은 중복입니다. 위 숫자는 중복을 뺀 값입니다.</span>` : "",
         `예상 정비비 ${ko(s.cost)}만원 (가정) · 철거 후 1년 이상 공공용지로 제공 (조례 제31조제1항제7호)`,
       ].filter(Boolean);
       return `<div class="use ${i === 0 && !low ? "rec" : ""}">
         <div class="top"><b><span class="sw" style="background:${COLOR[u.t]}"></span> ${s.label}${i === 0 && !low ? '<span class="tag ok">추천</span>' : ""}</b>
           <span class="n">${ko(u.net)}<span class="unit">명 새로 이용</span></span></div>
-        <div class="hint" style="margin-top:2px">대상: ${s.target_label} · 도보 ${s.radius}m</div>
+        <div class="hint" style="margin-top:2px">대상: ${s.target_label} · 직선 ${s.radius}m 이내</div>
         <ul>${lines.map((l) => `<li>${l}</li>`).join("")}</ul></div>`;
     }).join("");
     $("result").innerHTML = `
@@ -98,6 +98,12 @@
             <li>주거·창작공간·공동이용시설(공동작업방·공동회의실 등): 리모델링 후 반값 임대 3년 이상 (제31조제1항제8호, 제29조)</li></ul>
         <div class="hint">지원 금액·기준은 시장이 따로 정합니다 (제31조제5항). 동의 내용을 지키지 않으면 지원금을 돌려줘야 합니다 (제4항).</div>
       </div>
+      ${(() => { const g = N.dongTable.find((x) => x.dong === R.dong); if (!g) return ""; return `<div class="ref"><b>${esc(R.dong)} 빈집 등급</b> <span class="hint">(남구 동별 빈집 현황 2025.6.1, 1등급 상태 양호 → 3등급 불량)</span>
+        <div class="gbar" style="height:10px;margin-top:6px"><i style="width:${(g.g1 / g.vacant * 100).toFixed(0)}%;background:#7FB685"></i><i style="width:${(g.g2 / g.vacant * 100).toFixed(0)}%;background:#E3B04B"></i><i style="width:${(g.g3 / g.vacant * 100).toFixed(0)}%;background:#C8553D"></i></div>
+        <div class="hint">1등급 ${g.g1}호 · 2등급 ${g.g2}호 · 3등급 ${g.g3}호 (총 ${g.vacant}호). 내 빈집의 등급은 남구청 실태조사 결과로 확인하세요. 3등급(불량)은 철거 후 공공용지, 1·2등급은 리모델링 활용도 검토할 수 있습니다.</div></div>`; })()}
+      <div class="lawref"><b>근거 조례 원문</b>
+        <a href="https://www.law.go.kr/LSW/ordinInfoP.do?ordinSeq=2181447" target="_blank" rel="noopener">대구광역시 빈집 및 소규모주택 정비 조례</a> (2026.10.30 시행본, 제31조)
+        · <a href="https://www.law.go.kr/LSW/ordinInfoP.do?ordinSeq=1578305" target="_blank" rel="noopener">남구 빈집 정비 및 활용에 관한 조례</a> (2021.3.10 시행)</div>
       <div class="ai" id="aiBox" hidden>
         <h2 style="margin-top:16px">AI 설명 <span class="hint" style="font-weight:normal">위 계산 결과와 조례 원문만 근거로 씁니다</span></h2>
         <div class="ai-actions"><button class="btn primary" id="aiExplain">AI 활용 설명</button><button class="btn primary" id="aiLetter">소유자 안내문 초안</button></div>
@@ -200,8 +206,8 @@
       빈집위치: { 지역: "대구광역시 남구", 동: R.dong },
       주변: { 반경300m인구: R.pop300, 반경500m_65세이상비율_퍼센트: R.oldShare, 반경300m추정빈집: R.vac300 },
       용도별효과: USES.map((t) => { const u = R.uses[t], s = T[t]; return {
-        용도: s.label, 대상: s.target_label, 도보권_m: s.radius, 새로이용가능인구_중복제외: u.net, 구정비계획과겹치는인구: u.overlap,
-        가장가까운기존시설: u.near ? { 이름: u.near.name, 거리_m: Math.round(u.near.d / 10) * 10, 이미도보권안: u.already } : null,
+        용도: s.label, 대상: s.target_label, 이용반경_직선_m: s.radius, 새로이용가능인구_중복제외: u.net, 구정비계획과겹치는인구: u.overlap,
+        가장가까운기존시설: u.near ? { 이름: u.near.name, 거리_m: Math.round(u.near.d / 10) * 10, 이미이용권안: u.already } : null,
         예상정비비_만원_가정: s.cost }; }),
       공공용지효과가작은기준_명: LOW,
       계산하지않은용도: ["운동시설·공용텃밭·녹지공간 (공공용지)", "주거·창작공간·공동이용시설 (리모델링 후 반값 임대)"],

@@ -55,7 +55,7 @@
     const v = e.target.dataset.v; if (!v) return;
     state.type = v; [...$("type").children].forEach((b) => b.classList.toggle("on", b === e.target)); render();
   });
-  const METRICS = { out: "도보권 밖 인구", vacant: "빈집 수", pop: "인구" };
+  const METRICS = { out: "이용권 밖 인구", vacant: "빈집 수", pop: "인구" };
   $("metric").innerHTML = Object.entries(METRICS).map(([k, v]) => `<button data-v="${k}" class="${k === state.metric ? "on" : ""}">${v}</button>`).join("");
   $("metric").addEventListener("click", (e) => {
     const v = e.target.dataset.v; if (!v) return;
@@ -88,7 +88,7 @@
   function render() {
     if (!state.role) return;
     const s = T[state.type];
-    $("typeHint").textContent = `도보권 ${s.radius}m · 수요: ${s.target_label} · 1곳 정비비 ${ko(s.cost)}만원(가정)`;
+    $("typeHint").textContent = `이용권: 직선 ${s.radius}m · 수요: ${s.target_label} · 1곳 정비비 ${ko(s.cost)}만원(가정)`;
     $("budget").max = N.budgets[state.type].length - 1;
     $("budget").value = state.bi[state.type];
     $("budgetV").textContent = ko(budget()) + "만원";
@@ -107,27 +107,32 @@
         .map(([d, n]) => `${esc(d)}${n > 1 ? " ×" + n : ""}`).join(", ");
       return `<tr data-i="${i}" class="${i === 2 ? "best" : ""} ${i === state.view ? "sel" : ""}">
         <td class="title">${esc(r.method)}</td><td data-l="정비 위치 (동)" data-wide>${dongs || "-"}</td>
-        <td class="num" data-l="실제 편익"><b>${ko(r.actual)}</b></td><td class="num" data-l="새로 걸어갈 수 있게 된 인구">${ko(r.newly)}명</td>
+        <td class="num" data-l="실제 편익"><b>${ko(r.actual)}</b></td><td class="num" data-l="새로 이용권에 들어온 인구">${ko(r.newly)}명</td>
         <td class="num" data-l="비용">${ko(r.cost)}만원</td><td class="num" data-l="계산상 점수">${ko(r.naive)}</td></tr>`;
     }).join("");
-    [...$("rows").children].forEach((tr) => tr.addEventListener("click", () => { state.view = +tr.dataset.i; renderTable(); draw(); }));
+    [...$("rows").children].forEach((tr) => tr.addEventListener("click", () => { state.view = +tr.dataset.i; renderTable(); renderAdmin(); draw(); }));
   }
 
   function renderAdmin() {
-    const [a, b, c] = runs();
+    const rs = runs(), [a, b, c] = rs, sel = rs[state.view];   // sel: 비교표에서 고른 방식 (지도와 같은 것)
     const s = T[state.type];
     const pct = (x, y) => (y > 0 ? Math.round((x / y - 1) * 100) : 0);
-    const byDong = c.picks.reduce((m, p) => ((m[p.dong] = (m[p.dong] || 0) + 1), m), {});
+    const byDong = sel.picks.reduce((m, p) => ((m[p.dong] = (m[p.dong] || 0) + 1), m), {});
     const order = Object.entries(byDong).sort((x, y) => y[1] - x[1]);
+    const head = state.view === 2
+      ? [`[지도: ${c.method}] ${s.label} 예산 ${ko(budget())}만원으로 ${c.picks.length}곳을 정비하면, 지금 직선 ${s.radius}m 안에 ${s.label}이(가) 없던 ${s.target_label} ${ko(c.newly)}명이 새로 이용권(직선 ${s.radius}m)에 들어옵니다.`,
+         `빈집이 많은 동부터 정비할 때(${ko(a.newly)}명)보다 ${ko(c.newly - a.newly)}명 많고, 편익은 ${pct(c.actual, a.actual)}% 높습니다.`,
+         b.naive > b.actual ? `위치별 점수만 더하면 ${esc(b.picks[0] ? b.picks[0].dong : "")} 등에 몰려 같은 주민을 여러 번 세게 됩니다 (계산상 ${ko(b.naive)} → 실제 ${ko(b.actual)}).` : ""]
+      : [`[지도: ${sel.method}] 같은 예산으로 ${sel.picks.length}곳을 정비하면 ${s.target_label} ${ko(sel.newly)}명이 새로 이용권(직선 ${s.radius}m)에 들어오고, 편익은 ${ko(sel.actual)}입니다.`,
+         `같은 예산의 RE:ZIP 커버리지 최적화(${ko(c.newly)}명, 편익 ${ko(c.actual)})보다 ${ko(c.newly - sel.newly)}명 적고, 편익은 ${pct(sel.actual, c.actual)}%입니다.`,
+         sel.naive > sel.actual ? `이 방식은 같은 주민을 여러 번 세기 때문에 계산상 점수(${ko(sel.naive)})가 실제 편익(${ko(sel.actual)})보다 큽니다.` : ""];
     const lines = [
-      `${s.label} 예산 ${ko(budget())}만원으로 ${c.picks.length}곳을 정비하면, 지금 걸어서 ${s.radius}m 안에 ${s.label}이(가) 없던 ${s.target_label} ${ko(c.newly)}명이 새로 걸어갈 수 있게 됩니다.`,
-      `빈집이 많은 동부터 정비할 때(${ko(a.newly)}명)보다 ${ko(c.newly - a.newly)}명 많고, 편익은 ${pct(c.actual, a.actual)}% 높습니다.`,
-      b.naive > b.actual ? `위치별 점수만 더하면 ${esc(b.picks[0] ? b.picks[0].dong : "")} 등에 몰려 같은 주민을 여러 번 세게 됩니다 (계산상 ${ko(b.naive)} → 실제 ${ko(b.actual)}).` : "",
+      ...head,
       "",
-      "[먼저 접촉할 동] " + order.map(([d, n]) => { const r = dongRow(d); const v = c.picks.filter((p) => p.dong === d).reduce((x, p) => x + p.vac, 0); return `${d} (정비 위치 ${n}곳, 위치 주변 추정 빈집 ${v.toFixed(1)}호, 동 전체 빈집 ${r.vacant}호)`; }).join(", "),
-      "이 동의 표시된 구역 근처 빈집 소유자에게 정비 참여(철거 후 1년 이상 공공용지 제공)를 먼저 안내합니다.",
+      (state.view === 2 ? "[먼저 접촉할 동] " : "[이 방식대로라면 접촉할 동] ") + order.map(([d, n]) => { const r = dongRow(d); return `${d} (우선 조사 후보구역 ${n}곳, 동 전체 빈집 ${r.vacant}호)`; }).join(", "),
+      "표시된 후보구역은 실제 빈집 위치가 아니라 정비 효과가 큰 구역입니다. 구역 근처 빈집을 현장 확인한 뒤 소유자에게 정비 참여(철거 후 1년 이상 공공용지 제공)를 안내합니다.",
       "",
-      "[근거] 대구광역시 빈집 및 소규모주택 정비 조례 제31조제1항제7호 (2026.10.30 시행)",
+      "[근거] 대구광역시 빈집 및 소규모주택 정비 조례 제31조제1항제7호 (2026.10.30 시행본)",
     ].filter((l, i, arr) => l !== "" || (arr[i - 1] !== "" && i > 0));
     $("explain").textContent = lines.join("\n");
 
@@ -135,7 +140,7 @@
     const rows = [...N.dongTable].sort((x, y) => y[key] - x[key]);
     const max = Math.max(...rows.map((r) => r[key])) || 1;
     $("dongRows").innerHTML = rows.map((r) => `<tr data-d="${esc(r.dong)}">
-      <td>${esc(r.dong)}</td><td class="num">${r.vacant}</td><td class="num">${ko(r.pop)}</td>
+      <td>${esc(r.dong)}</td><td class="num">${r.vacant}<div class="gbar" title="1등급 ${r.g1} · 2등급 ${r.g2} · 3등급 ${r.g3}"><i style="width:${(r.g1 / r.vacant * 100).toFixed(0)}%;background:#7FB685"></i><i style="width:${(r.g2 / r.vacant * 100).toFixed(0)}%;background:#E3B04B"></i><i style="width:${(r.g3 / r.vacant * 100).toFixed(0)}%;background:#C8553D"></i></div><span class="hint" style="font-size:11px">${r.g1}·${r.g2}·${r.g3}</span></td><td class="num">${ko(r.pop)}</td>
       <td><span class="val">${ko(r[key])}명</span> <span class="hint">(${Math.round(r[state.type + "_out"] * 100)}%)</span>
         <div class="bar"><i style="width:${(r[key] / max * 100).toFixed(1)}%"></i></div></td>
       <td class="num">${byDong[r.dong] ? `<span class="tag ok">${byDong[r.dong]}곳</span>` : ""}</td></tr>`).join("");
@@ -149,7 +154,7 @@
     const rank = [...N.dongTable].sort((x, y) => y[state.type + "_out_pop"] - x[state.type + "_out_pop"]).findIndex((x) => x.dong === r.dong) + 1;
     $("ownerPanel").innerHTML = `
       <h2>${esc(r.dong)}의 ${s.label} 정비 필요성</h2>
-      <p class="big">${esc(r.dong)}에는 걸어서 ${s.radius}m 안에 ${s.label}이(가) 없는 ${s.target_label}이 <b>${ko(r[state.type + "_out_pop"])}명</b> 있습니다. 남구 13개 동 중 <b>${rank}번째</b>로 많습니다.</p>
+      <p class="big">${esc(r.dong)}에는 직선 ${s.radius}m 안에 ${s.label}이(가) 없는 ${s.target_label}이 <b>${ko(r[state.type + "_out_pop"])}명</b> 있습니다. 남구 13개 동 중 <b>${rank}번째</b>로 많습니다.</p>
       ${n ? `<span class="tag ok">구청 추천 정비 위치 ${n}곳 포함 (예산 ${ko(DEFAULT_BUDGET[state.type])}만원 기준)</span>
              <p class="hint">지도에 점선 원으로 표시된 구역 근처에 빈집이 있다면 정비 효과가 큰 자리입니다.</p>`
           : `<span class="tag">이번 예산의 추천 위치에는 없음</span><p class="hint">예산이 늘거나 다른 시설 유형이면 달라질 수 있습니다.</p>`}
@@ -177,7 +182,7 @@
       const ex = N.supply[t].map((f) => ({ f, d: distM(f.lonlat, state.home) })).sort((x, y) => x.d - y.d)[0];
       const plan = N.runs[t][DEFAULT_BUDGET[t]][2].picks.map((p) => ({ p, d: distM(p.lonlat, state.home) })).sort((x, y) => x.d - y.d)[0];
       const m10 = (d) => ko(Math.round(d / 10) * 10) + "m";
-      const now = ex.d <= s.radius ? `지금도 걸어갈 수 있습니다: ${esc(ex.f.name)} (약 ${m10(ex.d)})` : `가장 가까운 곳: ${esc(ex.f.name)} (약 ${m10(ex.d)}, 걸어서 ${s.radius}m 밖)`;
+      const now = ex.d <= s.radius ? `지금도 직선 ${s.radius}m 이내에 있습니다: ${esc(ex.f.name)} (약 ${m10(ex.d)})` : `가장 가까운 곳: ${esc(ex.f.name)} (약 ${m10(ex.d)}, 직선 ${s.radius}m 밖)`;
       const after = plan && plan.d <= s.radius && ex.d > s.radius ? `<br><span class="after">정비 후: ${esc(plan.p.dong)}에 새로 생기면 약 ${m10(plan.d)}</span>` : "";
       return `<div class="item"><span class="sw" style="background:${COLOR[t]}"></span> <b>${s.label}</b><br><span class="hint" style="font-size:13px">${now}</span>${after}</div>`;
     }).join("");
@@ -240,8 +245,8 @@
       <span><span class="sw" style="background:#D9822B;opacity:.7"></span>${s.label}이(가) 멀어 불편한 ${s.target_label}</span>
       <span><span class="sw" style="background:#DCE8DA"></span>인구 희박 (1ha당 3명 미만, 앞산 일대)</span>
       <span><span class="sw" style="background:#fff;border:2px solid ${COLOR[t]};${t === "shelter" ? "border-radius:50%" : ""}"></span>기존 ${s.label}</span>
-      <span><span class="sw" style="background:${COLOR[t]};border-radius:50%"></span>정비 추천 위치 (원: 도보 ${s.radius}m)</span>
-      ${state.role === "admin" ? '<span><span class="sw" style="border:1px solid rgba(37,51,68,.5)"></span>빈집 후보 구역 (단독주택 밀집, 추정 빈집 0.3호 이상)</span>' : ""}`;
+      <span><span class="sw" style="background:${COLOR[t]};border-radius:50%"></span>우선 조사 후보구역 (원: 직선 ${s.radius}m)</span>
+      ${state.role === "admin" ? '<span><span class="sw" style="border:1px solid rgba(37,51,68,.5)"></span>후보 격자 (단독주택 비율로 추정한 빈집 0.3호 이상 · 검증 안 된 가정)</span>' : ""}`;
   }
 
   const sheetObs = new ResizeObserver(() => {
@@ -267,12 +272,12 @@
     for (const p of c.picks) { byDong[p.dong] = byDong[p.dong] || { 정비위치수: 0, 위치주변추정빈집: 0 }; byDong[p.dong].정비위치수++; byDong[p.dong].위치주변추정빈집 = +(byDong[p.dong].위치주변추정빈집 + p.vac).toFixed(1); }
     const key = state.type + "_out_pop";
     return {
-      지역: "대구광역시 남구", 시설유형: s.label, 도보권_m: s.radius, 수요: s.target_label, 정비1곳_가정비용_만원: s.cost, 예산_만원: budget(),
-      방식비교: [a, b, c].map((r) => ({ 방식: r.method, 정비위치수: r.picks.length, 비용_만원: r.cost, 실제편익: r.actual, 계산상점수: r.naive, 새로걸어갈수있게된인구: r.newly })),
+      지역: "대구광역시 남구", 시설유형: s.label, 이용반경_직선_m: s.radius, 수요: s.target_label, 정비1곳_가정비용_만원: s.cost, 예산_만원: budget(),
+      방식비교: [a, b, c].map((r) => ({ 방식: r.method, 정비위치수: r.picks.length, 비용_만원: r.cost, 실제편익: r.actual, 계산상점수: r.naive, 새로이용권에들어온인구: r.newly })),
       RE_ZIP_추천_동별: byDong,
       RE_ZIP_개선율_빈집많은동부터대비_퍼센트: a.actual > 0 ? Math.round((c.actual / a.actual - 1) * 100) : 0,
       RE_ZIP_추가인구_빈집많은동부터대비: c.newly - a.newly,
-      동별현황: N.dongTable.map((r) => ({ 동: r.dong, 빈집: r.vacant, 인구: r.pop, 고령인구_추정: r.pop65, 도보권밖수요인구: r[key], 기존시설수: r[state.type + "_n"] })),
+      동별현황: N.dongTable.map((r) => ({ 동: r.dong, 빈집: r.vacant, 인구: r.pop, 고령인구_추정: r.pop65, 이용권밖수요인구: r[key], 기존시설수: r[state.type + "_n"] })),
       한계: ["거리는 직선 거리", "정비비는 가정값", "구역별 빈집 수는 동 빈집 수를 단독주택 분포로 나눈 추정치", "65세 이상 인구는 부양비로 계산한 추정치"],
       조례근거: ORDINANCE,
     };
