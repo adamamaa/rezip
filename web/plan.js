@@ -504,7 +504,7 @@
       지역: "대구광역시 남구", 시설유형: s.label, 이용반경_직선_m: s.radius, 수요: s.target_label, 정비1곳_가정비용_만원: s.cost, 예산_만원: budget(),
       방식비교: [a, b, c].map((r) => ({ 방식: r.method, 정비위치수: r.picks.length, 비용_만원: r.cost, 위치별단순합계_중복포함: r.naive, 새로이용권에들어온인구: r.newly })),
       RE_ZIP_추천_동별: byDong,
-      RE_ZIP_개선율_빈집많은동부터대비_퍼센트: a.actual > 0 ? Math.round((c.actual / a.actual - 1) * 100) : 0,
+      RE_ZIP_개선율_빈집많은동부터대비_퍼센트: a.actual > 0 ? Math.round((c.actual / a.actual - 1) * 1000) / 10 : 0,
       RE_ZIP_추가인구_빈집많은동부터대비: c.newly - a.newly,
       동별현황: N.dongTable.map((r) => ({ 동: r.dong, 빈집: r.vacant, 인구: r.pop, 고령인구_추정: r.pop65, 이용권밖수요인구: r[key], 기존시설수: r[state.type + "_n"] })),
       한계: ["거리는 직선 거리", "정비비는 가정값", "구역별 빈집 수는 동 빈집 수를 단독주택 분포로 나눈 추정치", "65세 이상 인구는 부양비로 계산한 추정치"],
